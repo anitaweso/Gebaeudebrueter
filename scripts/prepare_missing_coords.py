@@ -26,6 +26,15 @@ def main():
         r = csv.DictReader(f)
         for row in r:
             web_id = row.get('web_id')
+            # skip if we already have a geolocation for this web_id
+            try:
+                cur.execute('SELECT 1 FROM geolocation_osm WHERE web_id=? UNION SELECT 1 FROM geolocation_google WHERE web_id=?', (web_id, web_id))
+                if cur.fetchone():
+                    # already geocoded (including manual); skip
+                    continue
+            except Exception:
+                # if geolocation tables don't exist or query fails, proceed as before
+                pass
             strasse = row.get('strasse') or ''
             cleaned, flags, original = sanitize_street(strasse)
             plz = (row.get('plz') or '').strip()
