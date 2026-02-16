@@ -28,12 +28,56 @@ Compact toolkit for ingesting, cleaning, geocoding and publishing interactive ma
 	4. Perform manual review for unresolved coords and apply fixes via `apply_manual_review.py`.
 	5. Export final cleaned datasets to `reports/` for publishing and map generation.
 - Flags and QA: many scripts add flags or prefixed IDs; use `reports/` exports to inspect records that need review (see `reports/pipeline_summary.txt`).
+ 
+### Data consolidation
 
-- License & contact
+- Goal: produce one consolidated, auditable dataset by normalising fields, deduplicating records, validating PLZ, merging geocode results, and applying manual fixes repeatably.
+- Deduplication:
+	- Exact duplicates: detected by identical `web_id` or identical source ids and removed or flagged.
+	- Near duplicates: detected by normalized address + species or by coordinate proximity (small spatial radius) and marked for manual review.
+	- Special cases: prefixed/id variants are detected and audited with `scripts/show_prefixed_variants.py` and `scripts/audit_prefixed_ids.py` (see `reports/prefixed_variants.txt` and `reports/prefixed_audit.csv`).
+- PLZ (postal code) checks:
+	- Compare source PLZ to postal code extracted from geocoder responses (OSM/Google). Mismatches and PLZ outside Berlin ranges are flagged as outliers.
+	- `scripts/data_cleansing.py` produces `analyse_plz.xlsx`; geocoding logs live in `reports/geocode_*.log` and `reports/geocode_missing_results.csv`.
+- Handling missing/ambiguous fields:
+	- Records without a recognised species are flagged as `unknown` and appear in exports like `reports/no_species_and_no_coords.csv`.
+	- Missing street or house number entries are exported to `reports/missing_coords*.csv` and `reports/manual_review_missing_coords.csv` for manual resolution.
+	- Where feasible, address parts are inferred from descriptive fields or neighboring records; unresolved cases require manual review and are applied back with `scripts/apply_manual_review.py`.
+- Geocode merging & flags:
+	- External geocode results are merged into `brueter.sqlite` using `scripts/apply_geocode_results.py`.
+	- Consolidated records include audit flags (`is_geocoded`, `manual_fix_applied`, `prefixed_id`, etc.) and are exported to `reports/all_data_with_flags.csv` and `reports/geolocated_all.csv`.
+- QA outputs to inspect consolidation status:
+	- `reports/bad_coords.csv`, `reports/has_coords.csv`, `reports/missing_coords_cleaned.csv`, `reports/pipeline_summary.txt` and other `reports/` CSVs enumerate problem sets and pipeline progress.
 
 ## Project summary
 
 This repository collects observations of building‑breeding birds, provides scripts to scrape and clean the data, geocode addresses, and generate interactive HTML map views (single‑species and multi‑species marker visualisations). The published maps live under `docs/` for GitHub Pages.
+
+## Map features & display options
+
+The generated maps offer interactive filtering, clustered markers, and condensed multi‑species markers with status overlays. Key features and display considerations:
+
+- Filters & controls: species and status filters, "Alle" toggles, reset button and search by ID/address.
+- Marker design: segmented fills (1–4 segments) show multiple species at one location; colored rims and badges indicate status (`Sanierung`, `Ersatzmaßnahme`, `Kontrolle`, `Nicht mehr`).
+- Clustering: zoom‑dependent clustering with counts; clusters rebuild when filters change so displayed totals remain accurate.
+- Popups & details: each marker popup shows species list, status, address, first observation date, and a link to the database record.
+- Performance: map generation precomputes marker geometry; large datasets are cluster‑first to avoid rendering slowdowns.
+
+Display options by platform:
+
+- Desktop (full experience):
+	- All filters, legends, and layered controls visible in the sidebar or header.
+	- Hover interactions (grow + shadow) and mouseover tooltips active.
+	- Full popups, larger info panels and direct links to DB records.
+
+- Mobile / touch devices (streamlined):
+	- Controls collapse into an off‑canvas panel or accordion to save screen space.
+	- Larger touch targets for filters and simplified hover behaviour (tap to open details instead).
+	- Clustering remains active; map defaults to cluster view to reduce marker density and improve responsiveness.
+
+Notes:
+- For reproducible publishing, copy the generated HTML to `docs/` (see Publishing section).
+- If you need a mobile‑first simplified view, I can add a second HTML variant with controls optimised for small screens.
 
 ## Quick start
 
