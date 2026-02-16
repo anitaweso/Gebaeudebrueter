@@ -129,11 +129,4 @@ This project includes a `LICENSE` file. Verify any external data sources for lic
 Maintainership notes, issue reporting and contact info can be added here (or point to the repository owner for issues and PRs).
 
 ---
-
-If you'd like, I can:
-
-- Add badges (Python version, license, CI) at the top.
-- Generate example screenshots and add them under `docs/`.
-- Commit these changes and open a PR.
-
 Tell me which of these you'd like next.
