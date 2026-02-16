@@ -244,9 +244,8 @@ controls_html = '''
           </div>
           <div class="ms-right-header" style="display:flex;flex-direction:column;align-items:center;gap:6px;">
             <div style="display:flex;align-items:center;gap:8px;">
-              <button id="ms-open-sheet" class="ms-open-sheet-btn" title="Filter öffnen">Filter</button>
-              <a id="gb-feedback-control" href="mailto:%EMAIL_RECIPIENT%?subject=Feedback%20zur%20Karte%20Geb%C3%A4udebr%C3%BCter%20in%20Berlin" title="Feedback" style="display:inline-flex;align-items:center;gap:6px;padding:6px;border-radius:6px;border:1px solid rgba(0,0,0,0.06);background:#fff;color:var(--ms-accent);"><i class="fa fa-paper-plane" aria-hidden="true"></i></a>
-            </div>
+                <button id="ms-open-sheet" class="ms-open-sheet-btn" title="Filter öffnen">Filter</button>
+              </div>
           </div>
         </div>
       <div class="desktop-only">
@@ -264,6 +263,11 @@ controls_html = '''
             <button id="ms-apply-desktop" title="Filter anwenden">Filter anwenden</button>
             <button id="ms-reset" title="Alle Marker zeigen">⟲ Filter zurücksetzen</button>
           </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+            <div style="display:flex;align-items:center;">
+              <button id="ms-submit-btn" class="ms-submit-btn" title="Nistplatz melden">Nistplatz melden</button>
+            </div>
+          </div>
           <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
             <div class="ms-more-info-copy-wrap" style="margin-bottom:4px;">
               <button id="ms-more-info-btn" class="ms-submit-btn ms-info-btn" title="Mehr Informationen anzeigen" aria-label="Mehr Informationen anzeigen" style="display:inline-flex;align-items:center;gap:8px;padding:6px 10px;">
@@ -272,7 +276,7 @@ controls_html = '''
               </button>
             </div>
             <div style="display:flex;align-items:center;">
-              <button id="ms-submit-btn" class="ms-submit-btn" title="Nistplatz melden">Nistplatz melden</button>
+              <a id="gb-feedback-control" href="mailto:%EMAIL_RECIPIENT%?subject=Feedback%20zur%20Karte%20Geb%C3%A4udebr%C3%BCter%20in%20Berlin" title="Feedback" style="display:inline-flex;align-items:center;gap:6px;padding:6px;border-radius:6px;border:1px solid rgba(0,0,0,0.06);background:#fff;color:var(--ms-accent);">Feedback</a>
             </div>
           </div>
         </div>
@@ -294,10 +298,14 @@ controls_html = '''
       </div>
       <div class="ms-sheet-actions" style="gap:8px;display:flex;align-items:center;justify-content:space-between;">
         <div style="display:flex;align-items:center;gap:8px;">
-          <button id="ms-submit-btn-sheet" class="ms-submit-btn" title="Nistplatz melden" style="background:#fff;color:var(--ms-accent);border:1px solid rgba(0,0,0,0.06);">Nistplatz melden</button>
-          <a id="gb-feedback-mobile" href="mailto:%EMAIL_RECIPIENT%?subject=Feedback%20zur%20Karte%20Geb%C3%A4udebr%C3%BCter%20in%20Berlin" title="Feedback" style="display:inline-flex;align-items:center;gap:6px;padding:6px;border-radius:6px;border:1px solid rgba(0,0,0,0.06);background:#fff;color:var(--ms-accent);"><i class="fa fa-paper-plane" aria-hidden="true"></i><span style="margin-left:6px;">Feedback</span></a>
+          <button id="ms-apply-filters">Filter anwenden</button>
         </div>
-        <div><button id="ms-apply-filters">Filter anwenden</button></div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button id="ms-submit-btn-sheet" class="ms-submit-btn" title="Nistplatz melden" style="background:#fff;color:var(--ms-accent);border:1px solid rgba(0,0,0,0.06);">Nistplatz melden</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <a id="gb-feedback-mobile" href="mailto:%EMAIL_RECIPIENT%?subject=Feedback%20zur%20Karte%20Geb%C3%A4udebr%C3%BCter%20in%20Berlin" title="Feedback" style="display:inline-flex;align-items:center;gap:6px;padding:6px;border-radius:6px;border:1px solid rgba(0,0,0,0.06);background:#fff;color:var(--ms-accent);"><span style="margin-left:6px;">Feedback</span></a>
+        </div>
       </div>
     </div>
     
