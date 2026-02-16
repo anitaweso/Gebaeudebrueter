@@ -48,25 +48,21 @@ def main():
     print(f"- rows with any geolocation: {counts['anygeo']}")
     print(f"- web_id=1784 present in DB: {counts['has_1784']}")
 
-    # count markers in docs HTML
-    species_html = DOCS / 'GebaeudebrueterBerlinBySpecies.html'
-    meldungen_html = DOCS / 'GebaeudebrueterMeldungen.html'
-    s_markers = count_markers_in_file(species_html)
-    m_markers = count_markers_in_file(meldungen_html)
+    # count markers in current docs HTML
+    multi_html = DOCS / 'GebaeudebrueterMultiMarkers.html'
+    multi_markers = count_markers_in_file(multi_html)
     print('\nMarker counts in docs:')
-    print(f"- {species_html}: {s_markers}")
-    print(f"- {meldungen_html}: {m_markers}")
+    print(f"- {multi_html}: {multi_markers}")
 
     # compare expected vs actual
     expected = counts['anygeo']
     print('\nComparison:')
     print(f"- rows with geolocation (expected markers): {expected}")
-    print(f"- markers in species map: {s_markers}")
-    print(f"- markers in meldungen map: {m_markers}")
-    if s_markers != expected:
-        print('\nNOTE: species map marker count differs from DB geolocated rows.')
+    print(f"- markers in multi-species map: {multi_markers}")
+    if multi_markers != expected:
+        print('\nNOTE: multi-species map marker count differs from DB geolocated rows.')
     else:
-        print('\nSpecies map marker count matches DB geolocated rows.')
+        print('\nMulti-species map marker count matches DB geolocated rows.')
 
 if __name__ == '__main__':
     main()

@@ -1,88 +1,54 @@
-# Gebäudebrüter — Berlin breeding sites
+# Gebäudebrüter Berlin – Datenpipeline und Karten
 
-Compact toolkit for ingesting, cleaning, geocoding and publishing interactive maps of building‑breeding bird observations for Berlin.
+Dieses Repository enthält die komplette Pipeline für Gebäudebrüter-Daten in Berlin:
 
-## Table of contents
-- Project summary
-- Quick start
-- Requirements & setup
-- Common workflows
-- Database & data files
-- Scripts overview
-- Publishing (GitHub Pages)
-- Development & checks
-- Contributing
+- Scraping der Meldungen
+- Datenbereinigung und Qualitätssicherung
+- Geokodierung (OSM, optional Google)
+- Generierung der interaktiven Karte
+- Veröffentlichung über `docs/` (GitHub Pages)
 
-## Data cleansing
+Stand: MultiMarkers ist die aktive Kartenvariante.
 
-- Overview: automated and manual steps are used to normalize, validate and flag imported records before maps are generated.
-- Main scripts:
-	- `data_cleansing.py` — runs normalization steps (trim/normalize text fields, standardize species names, remove inline originals).
-	- `apply_cleaned_streets.py` — apply cleaned or corrected street names to address fields.
-	- `apply_geocode_results.py` — merges external geocoding results back into the DB.
-	- `apply_manual_review.py` — applies fixes from manual review CSVs (e.g. `reports/manual_review_missing_coords.csv`).
-- Typical pipeline:
-	1. Scrape raw entries into `brueter.sqlite`.
-	2. Run `data_cleansing.py` to normalize fields and flag suspicious records.
-	3. Clean street names and other address parts; re-run geocoding (`generateLocationForPageMap.py`) for missing/changed addresses.
-	4. Perform manual review for unresolved coords and apply fixes via `apply_manual_review.py`.
-	5. Export final cleaned datasets to `reports/` for publishing and map generation.
-- Flags and QA: many scripts add flags or prefixed IDs; use `reports/` exports to inspect records that need review (see `reports/pipeline_summary.txt`).
- 
-### Data consolidation
+Kurzfassung für den operativen Alltag: `README_SHORT.md`
 
-- Goal: produce one consolidated, auditable dataset by normalising fields, deduplicating records, validating PLZ, merging geocode results, and applying manual fixes repeatably.
-- Deduplication:
-	- Exact duplicates: detected by identical `web_id` or identical source ids and removed or flagged.
-	- Near duplicates: detected by normalized address + species or by coordinate proximity (small spatial radius) and marked for manual review.
-	- Special cases: prefixed/id variants are detected and audited with `scripts/show_prefixed_variants.py` and `scripts/audit_prefixed_ids.py` (see `reports/prefixed_variants.txt` and `reports/prefixed_audit.csv`).
-- PLZ (postal code) checks:
-	- Compare source PLZ to postal code extracted from geocoder responses (OSM/Google). Mismatches and PLZ outside Berlin ranges are flagged as outliers.
-	- `scripts/data_cleansing.py` produces `analyse_plz.xlsx`; geocoding logs live in `reports/geocode_*.log` and `reports/geocode_missing_results.csv`.
-- Handling missing/ambiguous fields:
-	- Records without a recognised species are flagged as `unknown` and appear in exports like `reports/no_species_and_no_coords.csv`.
-	- Missing street or house number entries are exported to `reports/missing_coords*.csv` and `reports/manual_review_missing_coords.csv` for manual resolution.
-	- Where feasible, address parts are inferred from descriptive fields or neighboring records; unresolved cases require manual review and are applied back with `scripts/apply_manual_review.py`.
-- Geocode merging & flags:
-	- External geocode results are merged into `brueter.sqlite` using `scripts/apply_geocode_results.py`.
-	- Consolidated records include audit flags (`is_geocoded`, `manual_fix_applied`, `prefixed_id`, etc.) and are exported to `reports/all_data_with_flags.csv` and `reports/geolocated_all.csv`.
-- QA outputs to inspect consolidation status:
-	- `reports/bad_coords.csv`, `reports/has_coords.csv`, `reports/missing_coords_cleaned.csv`, `reports/pipeline_summary.txt` and other `reports/` CSVs enumerate problem sets and pipeline progress.
+## Inhaltsverzeichnis
 
-## Project summary
+- [1. Schnellstart](#1-schnellstart)
+  - [Voraussetzungen](#voraussetzungen)
+  - [Installation](#installation)
+  - [Erste Karte erzeugen](#erste-karte-erzeugen)
+- [2. Architektur](#2-architektur)
+  - [Datenquellen und Verarbeitung](#datenquellen-und-verarbeitung)
+  - [Verzeichnisüberblick (relevant)](#verzeichnisüberblick-relevant)
+  - [Aktive Karte](#aktive-karte)
+- [3. Typischer Workflow](#3-typischer-workflow)
+  - [A) Vollpipeline (empfohlen)](#a-vollpipeline-empfohlen)
+  - [B) Einzelne Schritte (manuell)](#b-einzelne-schritte-manuell)
+- [4. Zentrale Skripte](#4-zentrale-skripte)
+- [5. Karte generieren und publizieren](#5-karte-generieren-und-publizieren)
+  - [Lokale Generierung](#lokale-generierung)
+  - [Nach `docs/` übernehmen](#nach-docs-übernehmen)
+  - [Lokaler Test](#lokaler-test)
+  - [GitHub Pages](#github-pages)
+- [6. Datenqualität und Reports](#6-datenqualität-und-reports)
+- [7. Konfiguration](#7-konfiguration)
+- [8. Troubleshooting](#8-troubleshooting)
+  - [Filter-UI funktioniert lokal, aber nicht auf Pages](#filter-ui-funktioniert-lokal-aber-nicht-auf-pages)
+  - [Marker fehlen](#marker-fehlen)
+  - [Geocoding liefert wenig Treffer](#geocoding-liefert-wenig-treffer)
+- [9. Entwicklungshinweise](#9-entwicklungshinweise)
+- [10. Lizenz](#10-lizenz)
 
-This repository collects observations of building‑breeding birds, provides scripts to scrape and clean the data, geocode addresses, and generate interactive HTML map views (single‑species and multi‑species marker visualisations). The published maps live under `docs/` for GitHub Pages.
+## 1. Schnellstart
 
-## Map features & display options
+### Voraussetzungen
 
-The generated maps offer interactive filtering, clustered markers, and condensed multi‑species markers with status overlays. Key features and display considerations:
+- Python 3.10+ (empfohlen)
+- SQLite-Datenbank `brueter.sqlite` im Projektroot
+- Optional: `api.key` für Google-Geocoding
 
-- Filters & controls: species and status filters, "Alle" toggles, reset button and search by ID/address.
-- Marker design: segmented fills (1–4 segments) show multiple species at one location; colored rims and badges indicate status (`Sanierung`, `Ersatzmaßnahme`, `Kontrolle`, `Nicht mehr`).
-- Clustering: zoom‑dependent clustering with counts; clusters rebuild when filters change so displayed totals remain accurate.
-- Popups & details: each marker popup shows species list, status, address, first observation date, and a link to the database record.
-- Performance: map generation precomputes marker geometry; large datasets are cluster‑first to avoid rendering slowdowns.
-
-Display options by platform:
-
-- Desktop (full experience):
-	- All filters, legends, and layered controls visible in the sidebar or header.
-	- Hover interactions (grow + shadow) and mouseover tooltips active.
-	- Full popups, larger info panels and direct links to DB records.
-
-- Mobile / touch devices (streamlined):
-	- Controls collapse into an off‑canvas panel or accordion to save screen space.
-	- Larger touch targets for filters and simplified hover behaviour (tap to open details instead).
-	- Clustering remains active; map defaults to cluster view to reduce marker density and improve responsiveness.
-
-Notes:
-- For reproducible publishing, copy the generated HTML to `docs/` (see Publishing section).
-- If you need a mobile‑first simplified view, I can add a second HTML variant with controls optimised for small screens.
-
-## Quick start
-
-1. Clone the repository.
-2. Create and activate a virtual environment (recommended).
+### Installation
 
 ```powershell
 python -m venv .venv
@@ -90,138 +56,186 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-3. (Optional) Add `api.key` in the project root if you want to enable Google Maps geocoding.
+### Erste Karte erzeugen
 
-4. Populate the database and generate a map (examples below).
-
-## Requirements & setup
-
-- Python 3.10+ recommended (check `requirements.txt`).
-- Install dependencies: `pip install -r requirements.txt`.
-- On Windows, prefer PowerShell for the included scripts; POSIX shells work on WSL/macOS/Linux.
-
-## Common workflows / usage examples
-
-- Fetch new data (scrape):
-
-```bash
-python scripts/nabuPageScraper.py
-```
-
-- Run data cleansing / normalization:
-
-```bash
-python data_cleansing.py
-```
-
-- Geocode addresses (writes coordinates into `brueter.sqlite` or exports):
-
-```bash
-python scripts/generateLocationForPageMap.py
-```
-
-- Generate classic species map:
-
-```bash
-python scripts/long_lat_to_map_by_species.py
-```
-
-- Generate multi‑species marker map (v2):
-
-```bash
+```powershell
 python scripts/generateMultiSpeciesMap.py
 ```
 
-Outputs (examples): `GebaeudebrueterMultiMarkers.html`, `GebaeudebrueterBerlinBySpecies.html` or files under `docs/` when publishing.
+Ausgabe: `GebaeudebrueterMultiMarkers.html`
 
-## Database & data files
+## 2. Architektur
 
-- The primary working database is `brueter.sqlite` (or backups with `.bak`).
-- Use `initializeDB.sql` to inspect schema and `inspect_db.py` to query or export data.
-- Reports and exports are in the `reports/` folder (e.g. `reports/geolocated_all.csv`, `reports/all_data_with_flags.csv`).
+### Datenquellen und Verarbeitung
 
-## Scripts overview
+1. Scraper liest Meldungen von der Quellseite.
+2. Bereinigung normalisiert Texte/Adressen und setzt Flags.
+3. Geokodierung ergänzt Koordinaten.
+4. Renderer erzeugt HTML-Karte mit Filter-UI, Clustering und Popups.
 
-Key scripts under `scripts/` (short):
-- `nabuPageScraper.py` — scrape new entries.
-- `generateLocationForPageMap.py` — geocode addresses (OSM Nominatim / optional Google).
-- `generateMultiSpeciesMap.py` — build the v2 multi‑species marker HTML.
-- `long_lat_to_map_by_species.py` — classic grouped species map.
-- `ci_publish_maps.py` — helper to publish maps to `docs/` and push changes (CI-oriented).
-- `check_*` scripts — health checks and QA (lat/lon, db state, marker presence).
+### Verzeichnisüberblick (relevant)
 
-For a fuller list, see the `scripts/` folder.
+- `scripts/` – Pipeline-Skripte und Utilities
+- `src/gb/` – modulare Logik (DB, Map-Transform, Rendering)
+- `docs/` – veröffentlichte Website-Artefakte (Pages)
+- `reports/` – QA- und Pipeline-Reports (CSV/TXT)
 
-## Publishing (GitHub Pages)
+### Aktive Karte
 
-To publish a generated HTML page to GitHub Pages, copy it into `docs/` and push the branch configured for Pages.
+- Aktiv: `GebaeudebrueterMultiMarkers.html`
+- Legacy-Karten wurden entfernt (Single-Species/Meldungen getrennt)
 
-PowerShell example:
+## 3. Typischer Workflow
+
+### A) Vollpipeline (empfohlen)
+
+```powershell
+python scripts/run_full_pipeline.py
+```
+
+Optional mit Geocoding + Übernahme:
+
+```powershell
+python scripts/run_full_pipeline.py --geocode --apply-results --batch-size 50
+```
+
+Die Pipeline führt (wenn vorhanden) u. a. aus:
+
+- `nabuPageScraper.py`
+- `data_cleansing.py`
+- `prepare_missing_coords.py`
+- `filter_missing_by_species.py`
+- `run_geocode_batch.py` (Batch-Erstellung)
+- `geocode_missing.py` (optional)
+- `apply_geocode_results.py` (optional)
+- `convert_date_format.py`
+- `generateMultiSpeciesMap.py`
+
+Zusammenfassung: `reports/pipeline_summary.txt`
+
+### B) Einzelne Schritte (manuell)
+
+```powershell
+python scripts/nabuPageScraper.py
+python scripts/data_cleansing.py
+python scripts/generateLocationForPageMap.py
+python scripts/generateMultiSpeciesMap.py
+```
+
+## 4. Zentrale Skripte
+
+- `scripts/generateMultiSpeciesMap.py`
+  - erzeugt die aktive Karte
+  - nutzt modulare Map-Logik aus `src/gb/maps/*`
+  - enthält Konfiguration für Feedback- und Melde-E-Mails
+
+- `scripts/run_full_pipeline.py`
+  - orchestriert End-to-End-Lauf
+  - optionales Geocoding über Batch-Mechanik
+  - schreibt Laufbericht nach `reports/pipeline_summary.txt`
+
+- `scripts/ci_publish_maps.py`
+  - CI-orientiertes Generieren + Konsistenzprüfung
+  - prüft geolokalisierte IDs gegen HTML
+  - kopiert Ergebnis nach `docs/`
+
+## 5. Karte generieren und publizieren
+
+### Lokale Generierung
+
+```powershell
+python scripts/generateMultiSpeciesMap.py
+```
+
+### Nach `docs/` übernehmen
 
 ```powershell
 Copy-Item -Path "GebaeudebrueterMultiMarkers.html" -Destination "docs/GebaeudebrueterMultiMarkers.html" -Force
-git add docs/GebaeudebrueterMultiMarkers.html
-git commit -m "Publish multi‑species map"
-git push
 ```
 
-If your Pages source is the `docs/` folder of the default branch, the copied file becomes public.
+### Lokaler Test
 
-## Development & checks
-
-- Run `scripts/check_db_state.py` and `scripts/check_latlon.py` to verify DB and coordinates.
-- Use `reports/` CSVs to perform manual QA and spot edge cases.
-- Add new data processing steps as standalone scripts in `scripts/` and document them in this README.
-
-### Shared wrapper pattern (`src/gb/common`)
-
-Phase 1 introduces shared helpers under `src/gb/common` for config, DB, logging and path handling.
-
-- `config.py` centralizes paths like `reports/`, `docs/`, and project root.
-- `db.py` provides a shared SQLite connection helper (`connect_sqlite`).
-- `io.py` provides small file/path helpers (e.g. `ensure_parent_dir`).
-- `log.py` provides simple timestamped logging.
-
-Wrapper scripts in `scripts/` should stay thin and import these helpers, while business logic gradually moves into `src/gb/...` modules.
-
-### Persistent map exclusions (`dataExcluded`)
-
-To keep invalid marker rows permanently out of the map, the DB column `dataExcluded` is used.
-
-- Maintenance script: `scripts/update_data_excluded.py`
-- Candidate report output: `reports/data_excluded_candidates.csv`
-
-Modes:
-
-- `add` (default): adds newly detected invalid rows to `dataExcluded=1` and keeps existing exclusions.
-- `sync`: recalculates exclusions from current rules and rewrites the full set.
-- `clear`: removes all `dataExcluded` flags.
-
-Examples:
-
-```bash
-python scripts/update_data_excluded.py --mode add
-python scripts/update_data_excluded.py --mode sync
-python scripts/update_data_excluded.py --mode clear
+```powershell
+python -m http.server 8000
 ```
 
-After `add` or `sync`, regenerate the map to apply exclusions in HTML output.
+Dann im Browser öffnen:
 
-## Contributing
+- `http://localhost:8000/GebaeudebrueterMultiMarkers.html`
+- `http://localhost:8000/docs/GebaeudebrueterMultiMarkers.html`
 
-1. Open an issue describing the change or bug.
-2. Create a branch, implement changes and tests where appropriate.
-3. Submit a pull request with a clear description.
+### GitHub Pages
 
-Be conservative about committing large generated binaries — publish generated HTML to `docs/` only.
+- Veröffentlichung erfolgt aus `docs/`.
+- `docs/index.html` kann als Weiterleitung auf die gewünschte Karten-URL dienen.
 
-## License & attribution
+## 6. Datenqualität und Reports
 
-This project includes a `LICENSE` file. Verify any external data sources for licensing (e.g., scraped pages, mapping APIs) before redistribution.
+Wichtige QA-Dateien in `reports/`:
 
-## Contact / Maintainer
+- `all_data_with_flags.csv`
+- `geolocated_all.csv`
+- `missing_coords*.csv`
+- `manual_review_missing_coords.csv`
+- `bad_coords.csv`
+- `marker_validation_report.csv`
+- `pipeline_summary.txt`
 
-Maintainership notes, issue reporting and contact info can be added here (or point to the repository owner for issues and PRs).
+Empfohlene Prüfungen:
 
----
-Tell me which of these you'd like next.
+```powershell
+python scripts/check_db_state.py
+python scripts/check_latlon.py
+python scripts/check_marker_presence.py
+```
+
+## 7. Konfiguration
+
+Konfiguration der Kartenerzeugung liegt in `scripts/generateMultiSpeciesMap.py` im `CONFIG`-Block.
+
+Wichtige Keys:
+
+- `DB_PATH`
+- `OUTPUT_HTML`
+- `NABU_BASE_URL`
+- `FEEDBACK_EMAIL_RECIPIENT`
+- `REPORT_EMAIL_TO`
+- `REPORT_EMAIL_CC`
+- `ONLINE_FORM_URL`
+
+Hinweis E-Mail-Links:
+
+- „Feedback“ verwendet `FEEDBACK_EMAIL_RECIPIENT`.
+- „Beobachtung melden“ verwendet `REPORT_EMAIL_TO` plus `REPORT_EMAIL_CC`.
+
+## 8. Troubleshooting
+
+### Filter-UI funktioniert lokal, aber nicht auf Pages
+
+- Asset-Pfade prüfen (`docs/assets/...` vs. `assets/...`).
+- Browser-Cache leeren oder Query-Parameter-Version erhöhen.
+- Prüfen, ob `docs/assets/js/map-controls.js` und `docs/assets/css/map-controls.css` geladen werden.
+
+### Marker fehlen
+
+- Sind Koordinaten in DB vorhanden?
+- Sind Datensätze durch Flags ausgeschlossen (`is_test`, `noSpecies`, `dataExcluded`)?
+- QA-Skripte und Reports prüfen.
+
+### Geocoding liefert wenig Treffer
+
+- Adressqualität und PLZ prüfen.
+- Batches über `prepare_missing_coords.py` / `run_geocode_batch.py` neu aufsetzen.
+- Optional Google-Key (`api.key`) validieren.
+
+## 9. Entwicklungshinweise
+
+- Neue Business-Logik nach Möglichkeit in `src/gb/...` implementieren.
+- Skripte in `scripts/` als thin wrapper halten.
+- Große generierte Artefakte sparsam committen; für Veröffentlichung primär `docs/` aktualisieren.
+
+## 10. Lizenz
+
+Siehe `LICENSE`.
+
+Bei externen Datenquellen und APIs (z. B. Geocoding) bitte Nutzungsbedingungen und Lizenzbedingungen separat prüfen.

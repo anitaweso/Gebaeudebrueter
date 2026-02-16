@@ -47,7 +47,7 @@ def _address_field(row):
     return addr_field
 
 
-def _append_mailto_report_link(popup_html, row, addr_field, email_recipient):
+def _append_mailto_report_link(popup_html, row, addr_field, report_email_to, report_email_cc):
     try:
         web_id = row['web_id']
         full_address = f"{addr_field}, {row['plz']} {row['ort']}".strip().strip(',')
@@ -71,7 +71,10 @@ def _append_mailto_report_link(popup_html, row, addr_field, email_recipient):
             "Straße, Hausnummer:\n\n\n"
             "Hinweis zum Datenschutz: Der NABU erhebt und verarbeitet Ihre personenbezogenen Daten ausschließlich für Vereinszwecke. Dabei werden Ihre Daten - gegebenenfalls durch Beauftragte - auch für NABU-eigene Informationszwecke verarbeitet und genutzt. Eine Weitergabe an Dritte erfolgt niemals. Der Verwendung Ihrer Daten kann jederzeit schriftlich oder per E-Mail an lvberlin@nabu-berlin.de widersprochen werden.\n"
         )
-        mailto = f"mailto:{email_recipient}?subject={quote(subject, safe='')}&body={quote(body, safe='')}"
+        mailto = (
+            f"mailto:{report_email_to}?cc={quote(report_email_cc, safe='')}&"
+            f"subject={quote(subject, safe='')}&body={quote(body, safe='')}"
+        )
         popup_html += (
             f"<br/><br/><a href=\"{mailto}\" target=\"_blank\" rel=\"noreferrer\" onclick=\"return gbHumanConfirmReport(event, {web_id}, this.href);\" "
             f"class=\"gb-report-link\">Beobachtung melden</a>"
@@ -84,7 +87,8 @@ def _append_mailto_report_link(popup_html, row, addr_field, email_recipient):
 def build_marker_payload(
     row,
     url,
-    email_recipient,
+    report_email_to,
+    report_email_cc,
     status_info,
     pick_primary_status_fn,
     species_list_from_row_fn,
@@ -113,7 +117,13 @@ def build_marker_payload(
         f"<br/><br/><b>Beschreibung</b><br/>{(row['beschreibung'] or '')}"
         f"<br/><br/><b>Link zur Datenbank</b><br/><a href={url}?ID={row['web_id']}>{row['web_id']}</a>"
     )
-    popup_html = _append_mailto_report_link(popup_html, row, addr_field, email_recipient)
+    popup_html = _append_mailto_report_link(
+        popup_html,
+        row,
+        addr_field,
+        report_email_to,
+        report_email_cc,
+    )
 
     address_text = f"{addr_field}, {row['plz']} {row['ort']}"
     icon_html = build_divicon_html_fn(species, primary_status, all_statuses, address_text)

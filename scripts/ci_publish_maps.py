@@ -22,7 +22,7 @@ if not db.exists():
 shutil.copy(db, tmp / 'brueter.sqlite')
 
 py = sys.executable
-scripts = [repo / 'scripts' / 'long_lat_to_map_by_species.py', repo / 'scripts' / 'generateLocationMap.py']
+scripts = [repo / 'scripts' / 'generateMultiSpeciesMap.py']
 for s in scripts:
     print('Running', s)
     res = subprocess.run([py, str(s)], cwd=str(tmp))
@@ -30,10 +30,9 @@ for s in scripts:
         print('Script failed:', s)
         sys.exit(res.returncode)
 
-species = tmp / 'GebaeudebrueterBerlinBySpecies.html'
-meldungen = tmp / 'GebaeudebrueterMeldungen.html'
-if not species.exists() or not meldungen.exists():
-    print('Expected HTML files not found in', tmp)
+multi = tmp / 'GebaeudebrueterMultiMarkers.html'
+if not multi.exists():
+    print('Expected HTML file not found in', tmp)
     sys.exit(3)
 
 def extract_ids(path: Path):
@@ -42,7 +41,7 @@ def extract_ids(path: Path):
     ids2 = set(int(m) for m in re.findall(r'>(\d{3,6})<', txt))
     return ids.union(ids2)
 
-html_ids = extract_ids(species) | extract_ids(meldungen)
+html_ids = extract_ids(multi)
 
 con = sqlite3.connect(str(tmp / 'brueter.sqlite'))
 cur = con.cursor()
@@ -72,8 +71,7 @@ if omitted:
 # All good — copy files into docs atomically (overwrite)
 docs = repo / 'docs'
 docs.mkdir(parents=True, exist_ok=True)
-shutil.copy(species, docs / species.name)
-shutil.copy(meldungen, docs / meldungen.name)
+shutil.copy(multi, docs / multi.name)
 
 # Commit & push changes if any
 def run(cmd, **kw):

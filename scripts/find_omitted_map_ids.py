@@ -39,11 +39,8 @@ def main():
         print(f'ERROR: DB not found at {DB}')
         return
     geo_ids = geolocated_web_ids(DB)
-    species_html = DOCS / 'GebaeudebrueterBerlinBySpecies.html'
-    meldungen_html = DOCS / 'GebaeudebrueterMeldungen.html'
-    ids_species = ids_in_html(species_html)
-    ids_meldungen = ids_in_html(meldungen_html)
-    html_ids = ids_species.union(ids_meldungen)
+    multi_html = DOCS / 'GebaeudebrueterMultiMarkers.html'
+    html_ids = ids_in_html(multi_html)
 
     omitted = sorted(geo_ids - html_ids)
 

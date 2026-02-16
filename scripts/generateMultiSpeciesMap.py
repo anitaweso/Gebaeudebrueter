@@ -31,7 +31,9 @@ CONFIG = {
   'DB_PATH': 'brueter.sqlite',
   'OUTPUT_HTML': 'GebaeudebrueterMultiMarkers.html',
   'NABU_BASE_URL': 'http://www.gebaeudebrueter-in-berlin.de/index.php',
-  'EMAIL_RECIPIENT': 'detlefdev@gmail.com',
+  'FEEDBACK_EMAIL_RECIPIENT': 'detlefdev@gmail.com',
+  'REPORT_EMAIL_TO': 'meldung@gebaeudebrueter-in-berlin.de',
+  'REPORT_EMAIL_CC': 'detlefdev@gmail.com',
   'ONLINE_FORM_URL': 'https://berlin.nabu.de/wir-ueber-uns/bezirksgruppen/steglitz-zehlendorf/projekte/gebaeudebrueter/12400.html',
 }
 
@@ -54,7 +56,7 @@ def main():
     species_colors=SPECIES_COLORS,
     status_info=STATUS_INFO,
     online_form_url=CONFIG['ONLINE_FORM_URL'],
-    email_recipient=CONFIG['EMAIL_RECIPIENT'],
+    email_recipient=CONFIG['FEEDBACK_EMAIL_RECIPIENT'],
   )
 
   m = folium.Map(location=[52.5163, 13.3777], tiles='cartodbpositron', zoom_start=12)
@@ -69,7 +71,8 @@ def main():
     marker_payload = build_marker_payload(
       row=row,
       url=url,
-      email_recipient=CONFIG['EMAIL_RECIPIENT'],
+      report_email_to=CONFIG['REPORT_EMAIL_TO'],
+      report_email_cc=CONFIG['REPORT_EMAIL_CC'],
       status_info=STATUS_INFO,
       pick_primary_status_fn=pick_primary_status,
       species_list_from_row_fn=species_list_from_row,

@@ -160,7 +160,7 @@ def main():
         summary.append({'step': 'convert_date_format', 'script': str(convert), 'present': False, 'returncode': None})
 
     # 8. Regenerate maps / html
-    maps = [SCRIPTS / 'generateLocationMap.py', SCRIPTS / 'generateMultiSpeciesMap.py']
+    maps = [SCRIPTS / 'generateMultiSpeciesMap.py']
     maps_run = []
     for m in maps:
         if m.exists():

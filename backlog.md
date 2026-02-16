@@ -10,7 +10,7 @@
   - Generate interactive HTML maps.
   - Publish map artifacts to `docs/`.
 - Primary outputs:
-  - `GebaeudebrueterMultiMarkers.html` and other map HTML pages.
+  - `GebaeudebrueterMultiMarkers.html` as active map HTML output.
   - QA/report exports in `reports/`.
 - Existing orchestration entrypoint:
   - `scripts/run_full_pipeline.py`.
@@ -94,17 +94,17 @@ Notes:
 
 ### A. Foundation and boundaries
 
-- [ ] Create `src/gb/common` package with shared utilities:
+- [x] Create `src/gb/common` package with shared utilities:
   - `config.py` for constants/paths
   - `db.py` for DB connection/query helpers
   - `io.py` for CSV/report writing helpers
   - `logging.py` for consistent logs
-- [ ] Add minimal package init files (`__init__.py`) and import-safe structure.
-- [ ] Keep backward compatibility via existing scripts.
+- [x] Add minimal package init files (`__init__.py`) and import-safe structure.
+- [x] Keep backward compatibility via existing scripts.
 
 ### B. Split monolithic scripts
 
-- [ ] Refactor `scripts/generateMultiSpeciesMap.py` into:
+- [x] Refactor `scripts/generateMultiSpeciesMap.py` into:
   - `src/gb/maps/query.py`
   - `src/gb/maps/transform.py`
   - `src/gb/maps/render.py`
@@ -126,10 +126,10 @@ Notes:
 
 ### D. UI asset externalization
 
-- [ ] Move inline map CSS into `docs/assets/css/map-controls.css`.
-- [ ] Move inline map JS into `docs/assets/js/map-controls.js`.
-- [ ] Update map renderer to reference external assets.
-- [ ] Keep generated HTML lightweight and template-driven.
+- [x] Move inline map CSS into `docs/assets/css/map-controls.css`.
+- [x] Move inline map JS into `docs/assets/js/map-controls.js`.
+- [x] Update map renderer to reference external assets.
+- [x] Keep generated HTML lightweight and template-driven.
 
 ### E. Data and runtime artifact hygiene
 
@@ -162,12 +162,12 @@ Notes:
 
 ### Phase 1 (safe, low risk)
 
-- [ ] Create `src/gb/common` and wire 2–3 scripts to shared DB/config/logging helpers.
-- [ ] Keep current script names/entrypoints intact.
+- [x] Create `src/gb/common` and wire 2–3 scripts to shared DB/config/logging helpers.
+- [x] Keep current script names/entrypoints intact.
 
 ### Phase 2 (high value)
 
-- [ ] Split `generateMultiSpeciesMap.py` into query/transform/render modules.
+- [x] Split `generateMultiSpeciesMap.py` into query/transform/render modules.
 - [ ] Split `nabuPageScraper.py` into fetch/parse/upsert modules.
 
 ### Phase 3 (cleanup)
@@ -177,8 +177,8 @@ Notes:
 
 ### Phase 4 (frontend maintainability)
 
-- [ ] Externalize CSS/JS for map controls into `docs/assets`.
-- [ ] Template map HTML generation.
+- [x] Externalize CSS/JS for map controls into `docs/assets`.
+- [x] Template map HTML generation.
 
 ### Phase 5 (stability)
 
@@ -342,3 +342,30 @@ Completed in this step:
 Next follow-up (optional):
 
 - Add a lightweight CI check that runs `scripts/update_data_excluded.py --mode add` in dry validation mode and reports candidate deltas.
+
+---
+
+## 11) Legacy map cleanup progress (2026-02-16)
+
+Completed in this step:
+
+- Removed legacy map generators and wrappers (single-species / Meldungen):
+  - `scripts/long_lat_to_map_by_species.py`
+  - `scripts/generateLocationMap.py`
+  - `long_lat_to_map_by_species.py`
+  - `generateLocationMap.py`
+  - `scripts/generateLocationMap.py.feature`
+- Updated pipeline/deploy helper scripts to use active multi-species map generation only:
+  - `scripts/ci_publish_maps.py`
+  - `scripts/run_full_pipeline.py`
+- Removed legacy map artifacts no longer used in publishing flow:
+  - `docs/GebaeudebrueterBerlinBySpecies.html`
+  - `GebaeudebrueterMeldungen.html`
+- Updated diagnostic/report scripts that previously expected legacy map files:
+  - `scripts/map_counts.py`
+  - `scripts/find_omitted_map_ids.py`
+  - `scripts/debug_ids_extract.py`
+
+Remaining follow-up (optional):
+
+- Clean or rotate historical report text files that still mention removed legacy scripts (e.g. older `reports/pipeline_summary.txt` entries).
