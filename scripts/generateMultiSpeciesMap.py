@@ -872,7 +872,6 @@ def main():
         "Mein Name:\n"
         "PLZ, Wohnort:\n"
         "Straße, Hausnummer:\n\n\n"
-        "Viele Grüße,\n\n\n"
         "Hinweis zum Datenschutz: Der NABU erhebt und verarbeitet Ihre personenbezogenen Daten ausschließlich für Vereinszwecke. Dabei werden Ihre Daten - gegebenenfalls durch Beauftragte - auch für NABU-eigene Informationszwecke verarbeitet und genutzt. Eine Weitergabe an Dritte erfolgt niemals. Der Verwendung Ihrer Daten kann jederzeit schriftlich oder per E-Mail an lvberlin@nabu-berlin.de widersprochen werden.\n"
       )
       mailto = f"mailto:{CONFIG['EMAIL_RECIPIENT']}?subject={quote(subject, safe='')}&body={quote(body, safe='')}"
