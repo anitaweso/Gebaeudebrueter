@@ -324,7 +324,10 @@ controls_html = '''
 	              <p style="margin-top:10px; font-size: 11px; color:#555;">Datenquelle: Online-Datenbank des Projekts Gebäudebrüter der NABU Bezirksgruppe Steglitz-Zehlendorf</p>
             </div>
             <div class="ms-modal-image">
-              <img src="images/Logo%20BezGr%20SteglitzTempelhof%20farb%20(1).jpg" alt="Logo" class="ms-modal-logo-lg" />
+              <picture>
+                <source srcset="images/logo_bgsz.svg" type="image/svg+xml">
+                <img src="images/Logo%20BezGr%20SteglitzTempelhof%20farb%20%281%29.jpg" alt="Logo" class="ms-modal-logo-lg" />
+              </picture>
             </div>
           </div>
           
