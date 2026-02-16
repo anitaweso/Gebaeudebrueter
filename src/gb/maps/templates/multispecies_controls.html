@@ -539,6 +539,14 @@
         if(submitModal){ submitModal.addEventListener('click', function(ev){ if(ev.target === submitModal){ closeSubmit(); } }); }
       })();
       function intersection(a, b){ return a.filter(function(x){ return b.indexOf(x) !== -1; }); }
+      function applyMatchedWidthSafe(target, width){
+        if(!target || !width) return false;
+        var px = Math.round(width);
+        if(!px || px < 1) return false;
+        target.style.setProperty('--ms-match-width', px + 'px');
+        target.classList.add('ms-width-match');
+        return true;
+      }
       function computeGradient(species){
         if(!species || !species.length){ return '#cccccc'; }
         var n = Math.min(species.length, 4);
@@ -690,8 +698,16 @@
         var openBtn = document.getElementById('ms-open-sheet');
         var sheet = document.getElementById('ms-bottom-sheet');
         var ctrl = document.getElementById('ms-control');
+        var openBtnClicked = false;
+        if(openBtn && ev.target){
+          if(ev.target === openBtn){
+            openBtnClicked = true;
+          } else if(ev.target.closest && ev.target.closest('#ms-open-sheet')){
+            openBtnClicked = true;
+          }
+        }
         // Filter button toggles desktop box or opens mobile sheet
-        if(openBtn && ev.target === openBtn){
+        if(openBtnClicked){
           if(window.innerWidth && window.innerWidth <= 600){
             if(sheet){ sheet.classList.toggle('open'); }
           } else {
@@ -704,8 +720,8 @@
                   var info = document.getElementById('ms-more-info-btn');
                   var reset = document.getElementById('ms-reset');
                   var apply = document.getElementById('ms-apply-desktop');
-                  if(btn && info){ var r1 = btn.getBoundingClientRect(); if(r1 && r1.width > 80){ applyMatchedWidth(info, r1.width); } }
-                  if(reset && apply){ var r2 = reset.getBoundingClientRect(); if(r2 && r2.width > 120){ applyMatchedWidth(apply, r2.width); } }
+                  if(btn && info){ var r1 = btn.getBoundingClientRect(); if(r1 && r1.width > 80){ applyMatchedWidthSafe(info, r1.width); } }
+                  if(reset && apply){ var r2 = reset.getBoundingClientRect(); if(r2 && r2.width > 120){ applyMatchedWidthSafe(apply, r2.width); } }
                 }); }); } }catch(e){}
               }
             }
