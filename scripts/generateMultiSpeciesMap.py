@@ -432,6 +432,8 @@ controls_html = '''
         function openSubmit(ev){ if(ev){ ev.preventDefault(); } if(sheet){ sheet.classList.remove('open'); } if(submitModal){ submitModal.style.display = 'flex'; } }
         function closeSubmit(){ if(submitModal){ submitModal.style.display = 'none'; } }
         if(submitBtn){ submitBtn.addEventListener('click', openSubmit); }
+        var submitSheetBtn = document.getElementById('ms-submit-btn-sheet');
+        if(submitSheetBtn){ submitSheetBtn.addEventListener('click', openSubmit); }
         function isActuallyVisible(el){
           if(!el) return false;
           // getClientRects is empty when display:none or not in layout
@@ -683,6 +685,20 @@ controls_html = '''
         var sheet = document.getElementById('ms-bottom-sheet');
         if(!sheet) return;
         sheet.addEventListener('click', function(ev){ if(ev.target === sheet){ sheet.classList.remove('open'); } });
+        // also close sheet when tapping the map area (leaflet container) or touching outside the sheet
+        function closeIfMapTap(ev){
+          try{
+            if(!sheet.classList.contains('open')) return;
+            var target = ev.target || window.event && window.event.srcElement;
+            if(!target) return;
+            // if tap/click occurred inside the sheet, ignore
+            if(target.closest && target.closest('.ms-bottom-sheet')) return;
+            // if tap/click occurred inside a leaflet map container, close the sheet
+            if(target.closest && target.closest('.leaflet-container')){ sheet.classList.remove('open'); }
+          }catch(e){}
+        }
+        document.addEventListener('click', closeIfMapTap, {passive:true});
+        document.addEventListener('touchstart', closeIfMapTap, {passive:true});
       })();
       // initial pass
       resolveMapAndCluster(function(map, cluster){ MS.map = map; MS.cluster = cluster; initMarkers(); });
