@@ -276,7 +276,7 @@
           </div>
           <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
             <div class="ms-more-info-copy-wrap" style="margin-bottom:4px;">
-              <button id="ms-more-info-btn" class="ms-submit-btn ms-info-btn" title="Mehr Informationen anzeigen" aria-label="Mehr Informationen anzeigen" style="display:inline-flex;align-items:center;gap:8px;padding:6px 10px;">
+              <button id="ms-more-info-btn" class="ms-submit-btn ms-info-btn" title="Mehr Informationen anzeigen" aria-label="Mehr Informationen anzeigen" style="display:inline-flex;align-items:center;gap:8px;padding:6px 10px;width:120px;max-width:120px;box-sizing:border-box;justify-content:center;">
                 <span style="font-size:14px;line-height:1;color:#fff;">ⓘ</span>
                 <span style="font-size:12px;color:#fff;">mehr Infos</span>
               </button>
