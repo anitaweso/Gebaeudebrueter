@@ -32,7 +32,32 @@ def main():
             ort = row.get('ort') or 'Berlin'
             # prepare address for geocoding variants (keep cleaned, plz, ort, flags)
             addr = ', '.join([p for p in [cleaned, plz, ort, 'Deutschland'] if p])
-            cleaned_rows.append({'web_id': web_id, 'cleaned': cleaned, 'plz': plz, 'ort': ort, 'address': addr, 'flags': str(flags)})
+            # Check whether the record has any species recorded in the main table.
+            has_species = False
+            try:
+                cur.execute('SELECT mauersegler, sperling, schwalbe, fledermaus, star, andere FROM gebaeudebrueter WHERE web_id=?', (web_id,))
+                sprow = cur.fetchone()
+                if sprow:
+                    for v in sprow:
+                        try:
+                            if v and str(v).strip() not in ('0','', 'None'):
+                                has_species = True
+                                break
+                        except Exception:
+                            continue
+            except Exception:
+                has_species = False
+
+            if has_species:
+                cleaned_rows.append({'web_id': web_id, 'cleaned': cleaned, 'plz': plz, 'ort': ort, 'address': addr, 'flags': str(flags)})
+            else:
+                # mark record to be excluded from geocoding due to missing species
+                try:
+                    cur.execute('UPDATE gebaeudebrueter SET no_geocode=1 WHERE web_id=?', (web_id,))
+                    conn.commit()
+                except Exception:
+                    pass
+                no_geo_rows.append((web_id, 'NO_SPECIES'))
 
             # mark records without numeric house number to be skipped by geocoder
             if not cleaned or not any(ch.isdigit() for ch in cleaned):
