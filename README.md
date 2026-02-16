@@ -1,117 +1,139 @@
-## Overview
+# Gebäudebrüter — Berlin breeding sites
 
-Gebäudebrüter maps for Berlin: data ingestion, geocoding, and interactive maps published via GitHub Pages. This repo now includes a v2 multi‑species marker visualization with filters and clustering.
+Compact toolkit for ingesting, cleaning, geocoding and publishing interactive maps of building‑breeding bird observations for Berlin.
 
-## Setup
+## Table of contents
+- Project summary
+- Quick start
+- Requirements & setup
+- Common workflows
+- Database & data files
+- Scripts overview
+- Publishing (GitHub Pages)
+- Development & checks
+- Contributing
+- License & contact
 
-1. Clone the repository
-2. Provide API key file `api.key` in the project root (Google Maps for optional geocoding)
-3. Ensure Python environment is available (local venv recommended)
+## Project summary
 
-## Data Fetch
+This repository collects observations of building‑breeding birds, provides scripts to scrape and clean the data, geocode addresses, and generate interactive HTML map views (single‑species and multi‑species marker visualisations). The published maps live under `docs/` for GitHub Pages.
 
-Run `scripts/nabuPageScraper.py` to fetch entries into `brueter.sqlite`.
-- Configure `only_get_new_ids` to fetch either all or only new entries.
+## Quick start
 
-## Geocoding
+1. Clone the repository.
+2. Create and activate a virtual environment (recommended).
 
-Run `scripts/generateLocationForPageMap.py` to geocode addresses.
-- Uses OpenStreetMap (Nominatim) with rate limiting
-- Optionally uses Google Maps (requires `api.key`)
-
-## Map Generation
-
-Classic species map:
-- Run `scripts/long_lat_to_map_by_species.py` to produce the species‑grouped map.
-
-Multi‑species markers (v2):
-- Run:
-
-```bash
-scripts/generateMultiSpeciesMap.py
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 ```
 
-Outputs `GebaeudebrueterMultiMarkers.html` (see Publishing below).
+3. (Optional) Add `api.key` in the project root if you want to enable Google Maps geocoding.
 
-## Filters & Logic (v2)
+4. Populate the database and generate a map (examples below).
 
-- Species (fill) and Status (rim/badge) filters
-- Special rule + AND logic:
-  - If no species selected → show nothing
-  - If species selected and no status selected → show species matches
-  - If species and status selected → location must match both
-- Clusters rebuild on filter changes; counts/layout update accordingly
+## Requirements & setup
+
+- Python 3.10+ recommended (check `requirements.txt`).
+- Install dependencies: `pip install -r requirements.txt`.
+- On Windows, prefer PowerShell for the included scripts; POSIX shells work on WSL/macOS/Linux.
+
+## Common workflows / usage examples
+
+- Fetch new data (scrape):
+
+```bash
+python scripts/nabuPageScraper.py
+```
+
+- Run data cleansing / normalization:
+
+```bash
+python data_cleansing.py
+```
+
+- Geocode addresses (writes coordinates into `brueter.sqlite` or exports):
+
+```bash
+python scripts/generateLocationForPageMap.py
+```
+
+- Generate classic species map:
+
+```bash
+python scripts/long_lat_to_map_by_species.py
+```
+
+- Generate multi‑species marker map (v2):
+
+```bash
+python scripts/generateMultiSpeciesMap.py
+```
+
+Outputs (examples): `GebaeudebrueterMultiMarkers.html`, `GebaeudebrueterBerlinBySpecies.html` or files under `docs/` when publishing.
+
+## Database & data files
+
+- The primary working database is `brueter.sqlite` (or backups with `.bak`).
+- Use `initializeDB.sql` to inspect schema and `inspect_db.py` to query or export data.
+- Reports and exports are in the `reports/` folder (e.g. `reports/geolocated_all.csv`, `reports/all_data_with_flags.csv`).
+
+## Scripts overview
+
+Key scripts under `scripts/` (short):
+- `nabuPageScraper.py` — scrape new entries.
+- `generateLocationForPageMap.py` — geocode addresses (OSM Nominatim / optional Google).
+- `generateMultiSpeciesMap.py` — build the v2 multi‑species marker HTML.
+- `long_lat_to_map_by_species.py` — classic grouped species map.
+- `ci_publish_maps.py` — helper to publish maps to `docs/` and push changes (CI-oriented).
+- `check_*` scripts — health checks and QA (lat/lon, db state, marker presence).
+
+For a fuller list, see the `scripts/` folder.
 
 ## Publishing (GitHub Pages)
 
-GitHub Pages should point to the branch with `docs/` (e.g. `feature/multi-species-markers-v2` + `docs`).
+To publish a generated HTML page to GitHub Pages, copy it into `docs/` and push the branch configured for Pages.
 
-Publish the generated HTML by copying to `docs/`:
+PowerShell example:
 
 ```powershell
 Copy-Item -Path "GebaeudebrueterMultiMarkers.html" -Destination "docs/GebaeudebrueterMultiMarkers.html" -Force
+git add docs/GebaeudebrueterMultiMarkers.html
+git commit -m "Publish multi‑species map"
+git push
 ```
 
-The root `index.html` links to the current maps; `docs/index.html` provides the Pages landing page.
+If your Pages source is the `docs/` folder of the default branch, the copied file becomes public.
 
-## Repository Hygiene
+## Development & checks
 
-- Generated HTML in the repo root is ignored; `docs/` hosts published HTML.
-- Local virtual env `.venv/`, caches (`__pycache__/`), and `out/` are ignored.
-- Reports/exports and backups are excluded from VCS; see `.gitignore`.
+- Run `scripts/check_db_state.py` and `scripts/check_latlon.py` to verify DB and coordinates.
+- Use `reports/` CSVs to perform manual QA and spot edge cases.
+- Add new data processing steps as standalone scripts in `scripts/` and document them in this README.
 
-## Notes
+## Contributing
 
-- Coordinates prefer OSM; Google is used as fallback when available.
-- Marker segments cap at 4 for readability.
-- For large updates, run `scripts/ci_publish_maps.py` to regenerate and push docs (if configured).
+1. Open an issue describing the change or bug.
+2. Create a branch, implement changes and tests where appropriate.
+3. Submit a pull request with a clear description.
 
-## Multi‑Spezies Marker Map (v2)
+Be conservative about committing large generated binaries — publish generated HTML to `docs/` only.
 
-This version adds segmented, multi‑species markers with status overlays, interactive filters, and cluster‑aware updates.
+## License & attribution
 
-### Features
-- Segmented fill (primary): each marker shows 1–4 segments for present species.
-- Status rim + badge (secondary): colored outline and small badge for `Sanierung`, `Ersatzmaßnahme`, `Kontrolle`, `Nicht mehr`.
-- Filters with OR logic across groups:
-    - A location is visible if species filter OR status filter matches.
-    - Within each group, any overlap counts as a match (OR inside group).
-    - Empty filter groups are considered “not fulfilled”. If both groups are empty, no markers are shown.
-- "Alle" checkboxes: toggle all species or all statuses at once; stays checked only if all individual boxes are checked.
-- Cluster‑aware filtering: clusters rebuild when filters change; counts and layout adapt.
-- Hover: markers grow slightly with a soft shadow.
+This project includes a `LICENSE` file. Verify any external data sources for licensing (e.g., scraped pages, mapping APIs) before redistribution.
 
-### Generate the v2 map
+## Contact / Maintainer
 
-Prerequisites: install Python deps and have `brueter.sqlite` populated.
+Maintainership notes, issue reporting and contact info can be added here (or point to the repository owner for issues and PRs).
 
-```bash
-# Using the project venv
-scripts/generateMultiSpeciesMap.py
+---
 
-# The HTML is written to:
-#   GebaeudebrueterMultiMarkers.html
-```
+If you'd like, I can:
 
-Open the generated file in a browser to interact with filters and popups.
+- Add badges (Python version, license, CI) at the top.
+- Generate example screenshots and add them under `docs/`.
+- Commit these changes and open a PR.
 
-### Publishing (GitHub Pages)
-- Pages source should point to the branch/folder that contains `docs/` (e.g. `feature/multi-species-markers-v2 / docs`).
-- Copy the generated HTML into `docs/` for publishing:
-
-```bash
-Copy-Item -Path "GebaeudebrueterMultiMarkers.html" -Destination "docs/GebaeudebrueterMultiMarkers.html" -Force
-```
-
-- The docs index links to the new map. You can also set a redirect from the legacy species page to the new view.
-
-### Controls & Behavior
-- Filter Arten: select species to render; segments show only selected species present at a location.
-- Filter Status: select statuses to render; rim + badge appear only when a selected status is present.
-- Visibility rule: visible if (species match) OR (status match). Both groups empty → show nothing.
-- Reset: reselects all species + statuses, rebuilds clusters, shows all markers.
-
-### Notes
-- Coordinates prefer OSM, then Google if OSM is missing.
-- Max 4 species segments are rendered per marker for readability.
-- Large filter changes trigger a quick cluster rebuild; counts update after a short delay.
+Tell me which of these you'd like next.
