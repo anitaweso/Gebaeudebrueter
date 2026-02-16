@@ -323,12 +323,9 @@ controls_html = '''
               <p>Die Markierungen stehen für Häuser, an denen Gebäudebrüter gefunden und gemeldet wurden.</p>
 	              <p style="margin-top:10px; font-size: 11px; color:#555;">Datenquelle: Online-Datenbank des Projekts Gebäudebrüter der NABU Bezirksgruppe Steglitz-Zehlendorf</p>
             </div>
-            <div class="ms-modal-image">
-              <picture>
-                <source srcset="images/logo_bgsz.svg" type="image/svg+xml">
-                <img src="images/Logo%20BezGr%20SteglitzTempelhof%20farb%20%281%29.jpg" alt="Logo" class="ms-modal-logo-lg" />
-              </picture>
-            </div>
+              <div class="ms-modal-image">
+                <img src="images/logo_bgsz.svg" alt="Logo" class="ms-modal-logo-lg" onerror="this.onerror=null;this.src='images/Logo%20BezGr%20SteglitzTempelhof%20farb%20%281%29.jpg'" />
+              </div>
           </div>
           
           <h3 class="ms-modal-section-title">Tipps für die Nutzung der Karte</h3>
