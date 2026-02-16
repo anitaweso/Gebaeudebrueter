@@ -243,7 +243,10 @@ controls_html = '''
             </div>
           </div>
           <div class="ms-right-header" style="display:flex;flex-direction:column;align-items:center;gap:6px;">
-            <button id="ms-open-sheet" class="ms-open-sheet-btn" title="Filter öffnen">Filter</button>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button id="ms-open-sheet" class="ms-open-sheet-btn" title="Filter öffnen">Filter</button>
+              <a id="gb-feedback-control" href="mailto:%EMAIL_RECIPIENT%?subject=Feedback%20zur%20Karte%20Geb%C3%A4udebr%C3%BCter%20in%20Berlin" title="Feedback" style="display:inline-flex;align-items:center;gap:6px;padding:6px;border-radius:6px;border:1px solid rgba(0,0,0,0.06);background:#fff;color:var(--ms-accent);"><i class="fa fa-paper-plane" aria-hidden="true"></i></a>
+            </div>
           </div>
         </div>
       <div class="desktop-only">
@@ -289,7 +292,13 @@ controls_html = '''
         <button class="ms-accordion-toggle" data-target="ms-status-accordion-content">▸ Status</button>
         <div id="ms-status-accordion-content" class="ms-accordion-content"></div>
       </div>
-      <div class="ms-sheet-actions"><button id="ms-apply-filters">Filter anwenden</button></div>
+      <div class="ms-sheet-actions" style="gap:8px;display:flex;align-items:center;justify-content:space-between;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button id="ms-submit-btn-sheet" class="ms-submit-btn" title="Nistplatz melden" style="background:#fff;color:var(--ms-accent);border:1px solid rgba(0,0,0,0.06);">Nistplatz melden</button>
+          <a id="gb-feedback-mobile" href="mailto:%EMAIL_RECIPIENT%?subject=Feedback%20zur%20Karte%20Geb%C3%A4udebr%C3%BCter%20in%20Berlin" title="Feedback" style="display:inline-flex;align-items:center;gap:6px;padding:6px;border-radius:6px;border:1px solid rgba(0,0,0,0.06);background:#fff;color:var(--ms-accent);"><i class="fa fa-paper-plane" aria-hidden="true"></i><span style="margin-left:6px;">Feedback</span></a>
+        </div>
+        <div><button id="ms-apply-filters">Filter anwenden</button></div>
+      </div>
     </div>
     
     <!-- Info modal (separate from legend) -->
@@ -619,7 +628,7 @@ controls_html = '''
         // Filter button toggles desktop box or opens mobile sheet
         if(openBtn && ev.target === openBtn){
           if(window.innerWidth && window.innerWidth <= 600){
-            if(sheet){ sheet.classList.add('open'); }
+            if(sheet){ sheet.classList.toggle('open'); }
           } else {
             if(ctrl){
               ctrl.classList.toggle('collapsed');
@@ -674,9 +683,10 @@ controls_html = '''
       setTimeout(function(){ var selectedSpecies = Object.keys(SPECIES_COLORS_JS); var selectedStatus = Object.keys(STATUS_INFO_JS); rebuildCluster(selectedSpecies, selectedStatus); }, 250);
     })();
      </script>
-     '''.replace('%SPECIES_COLORS_JSON%', json.dumps(SPECIES_COLORS, ensure_ascii=False))\
-       .replace('%STATUS_INFO_JSON%', json.dumps(STATUS_INFO, ensure_ascii=False))\
-       .replace('%ONLINE_FORM_URL%', CONFIG['ONLINE_FORM_URL'])
+    '''.replace('%SPECIES_COLORS_JSON%', json.dumps(SPECIES_COLORS, ensure_ascii=False))\
+      .replace('%STATUS_INFO_JSON%', json.dumps(STATUS_INFO, ensure_ascii=False))\
+      .replace('%ONLINE_FORM_URL%', CONFIG['ONLINE_FORM_URL'])\
+      .replace('%EMAIL_RECIPIENT%', CONFIG['EMAIL_RECIPIENT'])
 
 
 def pick_primary_status(row):
@@ -896,21 +906,24 @@ def main():
     ).add_to(marker_cluster)
     count += 1
 
-  # prepare display date for title based on DB last update (use German month name)
-  _stand_months = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember']
+  # prepare display date for title based on DB last update (format: MM.YYYY)
   stand_display = ''
   if last_raw:
     try:
       dt = datetime.strptime(last_raw.split('.')[0], '%Y-%m-%d %H:%M:%S') if ' ' in last_raw else datetime.strptime(last_raw, '%Y-%m-%d')
-      stand_display = f"{_stand_months[dt.month-1]} {dt.year}"
+      stand_display = f"{dt.month:02d}.{dt.year}"
     except Exception:
-      # fallback: try to extract year-month
+      # fallback: try to extract year-month (YYYY-MM -> MM.YYYY)
       try:
         parts = last_raw.split('-')
         if len(parts) >= 2:
           stand_display = f"{parts[1]}.{parts[0]}"
       except Exception:
         stand_display = ''
+  # If DB didn't provide a date, use current month/year as fallback (MM.YYYY)
+  if not stand_display:
+    now = datetime.now()
+    stand_display = f"{now.month:02d}.{now.year}"
   # replace placeholder in the control HTML and inject
   controls_with_stand = controls_html.replace('%STAND_DATE%', stand_display)
   m.get_root().html.add_child(folium.Element(controls_with_stand))
