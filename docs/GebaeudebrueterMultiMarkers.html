@@ -705,6 +705,15 @@
       buildFilters();
       wireFilters();
       setTimeout(function(){ var selectedSpecies = Object.keys(SPECIES_COLORS_JS); var selectedStatus = Object.keys(STATUS_INFO_JS); rebuildCluster(selectedSpecies, selectedStatus); }, 250);
+      // set 'Stand: mm.yyyy' in control header
+      (function(){
+        try{
+          var now = new Date();
+          var mm = String(now.getMonth()+1).padStart(2,'0');
+          var yyyy = now.getFullYear();
+          document.querySelectorAll('.ms-title-sub').forEach(function(el){ el.textContent = 'Stand: ' + mm + '.' + yyyy; });
+        }catch(e){}
+      })();
     })();
     </script>
     

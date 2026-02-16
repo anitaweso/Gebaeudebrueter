@@ -452,8 +452,8 @@
             if(!sheet || !sheet.classList.contains('open')) return;
             var tgt = ev.target;
             if(tgt && tgt.closest){
-              // if click is inside sheet or on filter button or on controls that should not close it, ignore
-              if(tgt.closest('#ms-bottom-sheet') || tgt.closest('#ms-apply-desktop') || tgt.closest('#ms-apply-filters') || tgt.closest('#ms-submit-btn') || tgt.closest('#ms-submit-btn-sheet') || tgt.closest('#ms-more-info-btn') || tgt.closest('#ms-feedback-btn') || tgt.closest('#ms-feedback-btn-sheet')) return;
+              // if click is inside sheet or on controls that should not close it, ignore
+              if(tgt.closest('#ms-bottom-sheet') || tgt.closest('#ms-open-sheet') || tgt.closest('#ms-apply-desktop') || tgt.closest('#ms-apply-filters') || tgt.closest('#ms-submit-btn') || tgt.closest('#ms-submit-btn-sheet') || tgt.closest('#ms-more-info-btn') || tgt.closest('#ms-feedback-btn') || tgt.closest('#ms-feedback-btn-sheet')) return;
             }
             sheet.classList.remove('open');
           }catch(e){}
@@ -724,6 +724,15 @@
       buildFilters();
       wireFilters();
       setTimeout(function(){ var selectedSpecies = Object.keys(SPECIES_COLORS_JS); var selectedStatus = Object.keys(STATUS_INFO_JS); rebuildCluster(selectedSpecies, selectedStatus); }, 250);
+      // set 'Stand: mm.yyyy' in control header
+      (function(){
+        try{
+          var now = new Date();
+          var mm = String(now.getMonth()+1).padStart(2,'0');
+          var yyyy = now.getFullYear();
+          document.querySelectorAll('.ms-title-sub').forEach(function(el){ el.textContent = 'Stand: ' + mm + '.' + yyyy; });
+        }catch(e){}
+      })();
     })();
      </script>
      
