@@ -232,6 +232,12 @@ controls_html = '''
       .ms-open-sheet-btn { display:inline-block; }
       /* ensure bottom-sheet is above most elements */
       .ms-bottom-sheet { z-index: 10005; }
+      /* Modal layout adjustments for small screens: stack content and center logo */
+      .ms-modal-content { max-width: 92vw; width: calc(100% - 24px); padding: 14px 16px; }
+      .ms-modal-row { flex-direction: column; gap: 12px; }
+      .ms-modal-image { flex: 0 0 auto; display:flex; justify-content:center; align-items:center; order: -1; }
+      .ms-modal-text { flex: 1 1 100%; }
+      .ms-modal-logo-lg { max-width:220px; max-height:140px; margin: 0 auto; }
     }
     </style>
     <div class="ms-control collapsed" id="ms-control">
