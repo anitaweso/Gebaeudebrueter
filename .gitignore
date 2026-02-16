@@ -21,3 +21,4 @@ out/
 /GebaeudebrueterMultiMarkers.html
 brueter.sqlite.bak
 analyse_plz.xlsx
+pipeline_run.log

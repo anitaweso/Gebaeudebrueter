@@ -27,7 +27,7 @@ query = ("SELECT b.web_id, b.bezirk, b.plz, b.ort, b.strasse, b.anhang, b.erstbe
          "FROM gebaeudebrueter b "
          "LEFT JOIN geolocation_osm o ON b.web_id = o.web_id "
          "LEFT JOIN geolocation_google gg ON b.web_id = gg.web_id "
-         "WHERE (b.is_test IS NULL OR b.is_test=0) AND (b.noSpecies IS NULL OR b.noSpecies=0)")
+        "WHERE (b.is_test IS NULL OR b.is_test=0) AND (b.noSpecies IS NULL OR b.noSpecies=0) AND (b.no_geocode IS NULL OR b.no_geocode=0)")
 
 cur.execute(query)
 rows = cur.fetchall()
