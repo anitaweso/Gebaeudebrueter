@@ -12,6 +12,23 @@ Compact toolkit for ingesting, cleaning, geocoding and publishing interactive ma
 - Publishing (GitHub Pages)
 - Development & checks
 - Contributing
+
+## Data cleansing
+
+- Overview: automated and manual steps are used to normalize, validate and flag imported records before maps are generated.
+- Main scripts:
+	- `data_cleansing.py` — runs normalization steps (trim/normalize text fields, standardize species names, remove inline originals).
+	- `apply_cleaned_streets.py` — apply cleaned or corrected street names to address fields.
+	- `apply_geocode_results.py` — merges external geocoding results back into the DB.
+	- `apply_manual_review.py` — applies fixes from manual review CSVs (e.g. `reports/manual_review_missing_coords.csv`).
+- Typical pipeline:
+	1. Scrape raw entries into `brueter.sqlite`.
+	2. Run `data_cleansing.py` to normalize fields and flag suspicious records.
+	3. Clean street names and other address parts; re-run geocoding (`generateLocationForPageMap.py`) for missing/changed addresses.
+	4. Perform manual review for unresolved coords and apply fixes via `apply_manual_review.py`.
+	5. Export final cleaned datasets to `reports/` for publishing and map generation.
+- Flags and QA: many scripts add flags or prefixed IDs; use `reports/` exports to inspect records that need review (see `reports/pipeline_summary.txt`).
+
 - License & contact
 
 ## Project summary
