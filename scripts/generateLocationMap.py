@@ -29,12 +29,36 @@ query = ("SELECT b.web_id, b.bezirk, b.plz, b.ort, b.strasse, b.anhang, b.erstbe
          "LEFT JOIN geolocation_google gg ON b.web_id = gg.web_id "
         "WHERE (b.is_test IS NULL OR b.is_test=0) AND (b.noSpecies IS NULL OR b.noSpecies=0) AND (b.no_geocode IS NULL OR b.no_geocode=0)")
 
-cur.execute(query)
+try:
+    cur.execute(query)
+except sqlite3.OperationalError:
+    # older DB schema may not have no_geocode/is_test columns; fall back to simpler query
+    fallback = ("SELECT b.web_id, b.bezirk, b.plz, b.ort, b.strasse, b.anhang, b.erstbeobachtung, b.beschreibung, b.besonderes, "
+                "o.latitude AS osm_latitude, o.longitude AS osm_longitude, gg.latitude AS google_latitude, gg.longitude AS google_longitude "
+                "FROM gebaeudebrueter b "
+                "LEFT JOIN geolocation_osm o ON b.web_id = o.web_id "
+                "LEFT JOIN geolocation_google gg ON b.web_id = gg.web_id "
+                "WHERE 1=1")
+    cur.execute(fallback)
 rows = cur.fetchall()
 url = CONFIG['NABU_BASE_URL']
 count = 0
 for r in rows:
     web_id = r['web_id']
+    # defensive PLZ check: skip records with PLZ outside Berlin range
+    try:
+        plz_raw = r['plz'] or ''
+    except Exception:
+        plz_raw = ''
+    plz_digits = ''.join(ch for ch in str(plz_raw) if ch.isdigit())
+    plz_num = None
+    try:
+        if plz_digits:
+            plz_num = int(plz_digits)
+    except Exception:
+        plz_num = None
+    if plz_num is None or not (10000 <= plz_num <= 14199):
+        continue
     # test rows are excluded via the SQL WHERE clause (is_test)
     # prefer osm, fallback to google
     lat = None

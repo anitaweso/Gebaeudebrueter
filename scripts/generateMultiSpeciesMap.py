@@ -100,6 +100,8 @@ controls_html = '''
     .ms-right-header { display:flex; flex-direction:column; align-items:center; gap:6px; }
     .ms-collapse-btn { background: rgba(255,255,255,0.95); border: 1px solid rgba(0,0,0,0.06); font-size: 18px; padding: 8px; cursor: pointer; line-height: 1; position: absolute; top: 6px; right: 6px; z-index: 10010; touch-action: manipulation; -webkit-tap-highlight-color: transparent; pointer-events: auto; border-radius:6px; }
     .ms-open-sheet-btn { font-size:13px; padding:6px 8px; border-radius:6px; border:1px solid #ddd; background:#fff; cursor:pointer; }
+    /* ensure top-right filter button matches desktop action widths */
+    .ms-open-sheet-btn { min-width: 120px; width: 120px; box-sizing: border-box; }
     .ms-toggle { cursor: pointer; display: inline-flex; align-items: center; gap:8px; font-size:15px; color:#0b66c3; user-select: none; }
     .ms-toggle .arrow { display: none; }
     /* Filter button: blue border when control is expanded, transparent when collapsed */
@@ -849,6 +851,22 @@ def main():
 
   count = 0
   for r in rows:
+    # skip rows whose PLZ is clearly outside Berlin range (defensive check)
+    try:
+      plz_raw = (r['plz'] or '')
+    except Exception:
+      plz_raw = ''
+    plz_digits = ''.join(ch for ch in str(plz_raw) if ch.isdigit())
+    plz_num = None
+    try:
+      if plz_digits:
+        plz_num = int(plz_digits)
+    except Exception:
+      plz_num = None
+    if plz_num is None or not (10000 <= plz_num <= 14199):
+      # skip plotting records outside Berlin postal codes
+      continue
+
     lat = None
     lon = None
     # prefer Google coordinates when available, fall back to OSM

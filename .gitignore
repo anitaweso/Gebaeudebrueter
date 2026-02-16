@@ -22,3 +22,5 @@ out/
 brueter.sqlite.bak
 analyse_plz.xlsx
 pipeline_run.log
+analyse_plz.xlsx
+gen_loc.log
