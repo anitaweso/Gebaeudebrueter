@@ -1,10 +1,21 @@
 import sqlite3
 import shutil
 import os
+import sys
+from datetime import datetime
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / 'src'
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from gb.common.config import BACKUPS_DIR
 
 SRC_DB = 'brueter.sqlite'
 DEST_DB = 'noSpecies.sqlite'
-BACKUP = 'brueter.sqlite.bak'
+os.makedirs(BACKUPS_DIR, exist_ok=True)
+BACKUP = str(BACKUPS_DIR / f"brueter.sqlite.move_unknowns.{datetime.now().strftime('%Y%m%d_%H%M%S')}.bak")
 
 def main():
     if not os.path.exists(SRC_DB):

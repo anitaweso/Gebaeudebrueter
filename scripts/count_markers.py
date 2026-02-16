@@ -1,7 +1,16 @@
 import sqlite3
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / 'src'
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from gb.common.db import connect_sqlite
 
 def main():
-    conn = sqlite3.connect('brueter.sqlite')
+    conn = connect_sqlite('brueter.sqlite')
     conn.row_factory = sqlite3.Row
     cur = conn.cursor()
     # Try to run the strict query; fall back to a more permissive fetch if schema differs

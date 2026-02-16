@@ -19,8 +19,16 @@ import importlib.util
 import argparse
 import os
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / 'src'
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
 
-SCRIPTS = Path('scripts')
+from gb.common.config import SCRIPTS_DIR, REPORTS_DIR, ROOT_DIR
+from gb.common.log import log
+
+
+SCRIPTS = SCRIPTS_DIR
 
 
 def exists(p):
@@ -28,8 +36,8 @@ def exists(p):
 
 
 def run_cmd(cmd, check=False, env=None):
-    print('RUN:', ' '.join(cmd))
-    r = subprocess.run(cmd, check=check, text=True, env=env, capture_output=True)
+    log('RUN: ' + ' '.join(cmd))
+    r = subprocess.run(cmd, check=check, text=True, env=env, capture_output=True, cwd=str(ROOT_DIR))
     # return (returncode, stdout, stderr)
     return (r.returncode, r.stdout or '', r.stderr or '')
 
@@ -54,7 +62,7 @@ def main():
     summary = []
     scraper = SCRIPTS / 'nabuPageScraper.py'
     if scraper.exists():
-        print('\n=== Step: run scraper ===')
+        log('\n=== Step: run scraper ===')
         rc, out, err = run_cmd([sys.executable, str(scraper)])
         summary.append({'step': 'scrape', 'script': str(scraper), 'present': True, 'returncode': rc})
     else:
@@ -64,7 +72,7 @@ def main():
     # 2. Data cleansing
     cleanse = SCRIPTS / 'data_cleansing.py'
     if cleanse.exists():
-        print('\n=== Step: data cleansing ===')
+        log('\n=== Step: data cleansing ===')
         rc, out, err = run_cmd([sys.executable, str(cleanse)])
         summary.append({'step': 'data_cleansing', 'script': str(cleanse), 'present': True, 'returncode': rc})
     else:
@@ -74,7 +82,7 @@ def main():
     # 3. Prepare missing coords
     prepare = SCRIPTS / 'prepare_missing_coords.py'
     if prepare.exists():
-        print('\n=== Step: prepare missing coords ===')
+        log('\n=== Step: prepare missing coords ===')
         rc, out, err = run_cmd([sys.executable, str(prepare)])
         summary.append({'step': 'prepare_missing_coords', 'script': str(prepare), 'present': True, 'returncode': rc})
     else:
@@ -84,7 +92,7 @@ def main():
     # 4. Filter missing by species
     filter_script = SCRIPTS / 'filter_missing_by_species.py'
     if filter_script.exists():
-        print('\n=== Step: filter missing by species ===')
+        log('\n=== Step: filter missing by species ===')
         rc, out, err = run_cmd([sys.executable, str(filter_script)])
         summary.append({'step': 'filter_missing_by_species', 'script': str(filter_script), 'present': True, 'returncode': rc})
     else:
@@ -92,7 +100,7 @@ def main():
         summary.append({'step': 'filter_missing_by_species', 'script': str(filter_script), 'present': False, 'returncode': None})
 
     # 5. Batch geocoding (create batches and optionally run geocoder)
-    print('\n=== Step: batch creation (and optional geocoding) ===')
+    log('\n=== Step: batch creation (and optional geocoding) ===')
     run_batch_mod = None
     run_batch_path = SCRIPTS / 'run_geocode_batch.py'
     if run_batch_path.exists():
@@ -116,7 +124,7 @@ def main():
         if args.geocode:
             # run geocode_missing.py using the batch file env
             env = os.environ.copy()
-            env['MISSING_CSV'] = os.path.abspath('reports/missing_coords_batch.csv')
+            env['MISSING_CSV'] = str((REPORTS_DIR / 'missing_coords_batch.csv').resolve())
             geocoder = SCRIPTS / 'geocode_missing.py'
             if geocoder.exists():
                 rc, out, err = run_cmd([sys.executable, str(geocoder)], env=env)
@@ -134,7 +142,7 @@ def main():
     if args.apply_results:
         apply_script = SCRIPTS / 'apply_geocode_results.py'
         if apply_script.exists():
-            print('\n=== Step: apply geocode results ===')
+            log('\n=== Step: apply geocode results ===')
             rc, out, err = run_cmd([sys.executable, str(apply_script)])
             summary.append({'step': 'apply_geocode_results', 'script': str(apply_script), 'present': True, 'returncode': rc})
         else:
@@ -144,7 +152,7 @@ def main():
     # 7. Convert date format
     convert = SCRIPTS / 'convert_date_format.py'
     if convert.exists():
-        print('\n=== Step: convert date format ===')
+        log('\n=== Step: convert date format ===')
         rc, out, err = run_cmd([sys.executable, str(convert)])
         summary.append({'step': 'convert_date_format', 'script': str(convert), 'present': True, 'returncode': rc})
     else:
@@ -156,7 +164,7 @@ def main():
     maps_run = []
     for m in maps:
         if m.exists():
-            print(f'\n=== Step: run {m.name} ===')
+            log(f'\n=== Step: run {m.name} ===')
             rc, out, err = run_cmd([sys.executable, str(m)])
             maps_run.append({'script': str(m), 'returncode': rc})
         else:
@@ -165,7 +173,7 @@ def main():
     summary.append({'step': 'map_generation', 'maps': maps_run})
 
     # write summary report
-    repdir = Path('reports')
+    repdir = REPORTS_DIR
     repdir.mkdir(exist_ok=True)
     summary_file = repdir / 'pipeline_summary.txt'
     with summary_file.open('w', encoding='utf-8') as sf:
@@ -175,9 +183,9 @@ def main():
             sf.write(str(s) + '\n')
         sf.write('\nBatches created: %s\n' % (batches_created,))
         sf.write('Batches geocoded: %s\n' % (batches_geocoded,))
-    print('\nWrote summary to', summary_file)
+    log(f'\nWrote summary to {summary_file}')
 
-    print('\nPipeline finished.')
+    log('\nPipeline finished.')
 
 
 if __name__ == '__main__':

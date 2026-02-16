@@ -1,13 +1,23 @@
 import sqlite3
 import csv
-import os
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / 'src'
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from gb.common.config import REPORTS_DIR
+from gb.common.db import connect_sqlite
+from gb.common.io import ensure_parent_dir
 
 DB = 'brueter.sqlite'
-OUT = os.path.join('reports', 'has_coords.csv')
+OUT = REPORTS_DIR / 'has_coords.csv'
 
 def main():
-    os.makedirs('reports', exist_ok=True)
-    conn = sqlite3.connect(DB)
+    ensure_parent_dir(OUT)
+    conn = connect_sqlite(DB)
     conn.row_factory = sqlite3.Row
     cur = conn.cursor()
 

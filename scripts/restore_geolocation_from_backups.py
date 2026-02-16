@@ -1,12 +1,22 @@
 import os, sqlite3, csv, shutil, datetime
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / 'src'
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from gb.common.config import BACKUPS_DIR
 
 ROOT = os.path.dirname(os.path.dirname(__file__))
 DB = os.path.join(ROOT, 'brueter.sqlite')
-BACKUP_DIR = os.path.join(ROOT, 'reports', 'backups')
+BACKUP_DIR = str(BACKUPS_DIR)
 
 def backup_db():
     ts = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-    dest = DB + f'.restorebak.{ts}'
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+    dest = os.path.join(BACKUP_DIR, f'brueter.sqlite.restorebak.{ts}')
     shutil.copy2(DB, dest)
     print('DB backup written to', dest)
 

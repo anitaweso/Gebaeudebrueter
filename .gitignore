@@ -3,6 +3,7 @@ ReadmeIntern
 brueter.sqlite
 brueter.sqlite.bak
 backups/
+/data/backups/
 # CSV reports and exports
 reports/
 *.csv
@@ -19,8 +20,6 @@ out/
 /GebaeudebrueterBerlinBySpecies.html
 /GebaeudebrueterMeldungen.html
 /GebaeudebrueterMultiMarkers.html
-brueter.sqlite.bak
 analyse_plz.xlsx
 pipeline_run.log
-analyse_plz.xlsx
 gen_loc.log

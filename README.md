@@ -173,6 +173,40 @@ If your Pages source is the `docs/` folder of the default branch, the copied fil
 - Use `reports/` CSVs to perform manual QA and spot edge cases.
 - Add new data processing steps as standalone scripts in `scripts/` and document them in this README.
 
+### Shared wrapper pattern (`src/gb/common`)
+
+Phase 1 introduces shared helpers under `src/gb/common` for config, DB, logging and path handling.
+
+- `config.py` centralizes paths like `reports/`, `docs/`, and project root.
+- `db.py` provides a shared SQLite connection helper (`connect_sqlite`).
+- `io.py` provides small file/path helpers (e.g. `ensure_parent_dir`).
+- `log.py` provides simple timestamped logging.
+
+Wrapper scripts in `scripts/` should stay thin and import these helpers, while business logic gradually moves into `src/gb/...` modules.
+
+### Persistent map exclusions (`dataExcluded`)
+
+To keep invalid marker rows permanently out of the map, the DB column `dataExcluded` is used.
+
+- Maintenance script: `scripts/update_data_excluded.py`
+- Candidate report output: `reports/data_excluded_candidates.csv`
+
+Modes:
+
+- `add` (default): adds newly detected invalid rows to `dataExcluded=1` and keeps existing exclusions.
+- `sync`: recalculates exclusions from current rules and rewrites the full set.
+- `clear`: removes all `dataExcluded` flags.
+
+Examples:
+
+```bash
+python scripts/update_data_excluded.py --mode add
+python scripts/update_data_excluded.py --mode sync
+python scripts/update_data_excluded.py --mode clear
+```
+
+After `add` or `sync`, regenerate the map to apply exclusions in HTML output.
+
 ## Contributing
 
 1. Open an issue describing the change or bug.

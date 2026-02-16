@@ -1,12 +1,18 @@
-import sqlite3
 import sys
 from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / 'src'
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from gb.common.db import connect_sqlite
 
 DB='brueter.sqlite'
 WEB_ID=2267
 
 def main():
-    conn=sqlite3.connect(DB)
+    conn=connect_sqlite(DB)
     cur=conn.cursor()
     cur.execute('SELECT longitude,latitude,location,complete_response FROM geolocation_osm WHERE web_id=?',(WEB_ID,))
     row=cur.fetchone()

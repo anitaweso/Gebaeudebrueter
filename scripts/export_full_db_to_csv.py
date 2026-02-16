@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-import sqlite3, csv, os, sys
+import csv, os, sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / 'src'
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from gb.common.db import connect_sqlite
 
 DB = 'brueter.sqlite'
 OUT = os.path.join(os.path.dirname(__file__), 'scraped_full_export.csv')
@@ -8,7 +16,7 @@ if not os.path.exists(DB):
     print('ERROR: DB not found:', DB)
     sys.exit(2)
 
-conn = sqlite3.connect(DB)
+conn = connect_sqlite(DB)
 cur = conn.cursor()
 # prefer known table
 cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='gebaeudebrueter'")

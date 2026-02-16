@@ -1,8 +1,17 @@
-import sqlite3
 import os
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / 'src'
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from gb.common.db import connect_sqlite
+
 p = os.environ.get('BRUETER_DB', 'brueter.sqlite')
 try:
-    c = sqlite3.connect(p)
+    c = connect_sqlite(p)
     cur = c.cursor()
     cur.execute('select count(*) from gebaeudebrueter where new=1')
     new = cur.fetchone()[0]

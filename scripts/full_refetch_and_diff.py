@@ -8,9 +8,18 @@ from bs4 import BeautifulSoup
 import re
 from datetime import datetime
 import csv
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / 'src'
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from gb.common.config import BACKUPS_DIR
 
 DB = 'brueter.sqlite'
-BACKUP_DIR = 'backups'
+BACKUP_DIR = str(BACKUPS_DIR)
 REPORT_DIR = 'reports'
 URL = 'http://www.gebaeudebrueter-in-berlin.de/index.php'
 

@@ -1,9 +1,18 @@
-import sqlite3
 import csv
-import os
+import sys
+from pathlib import Path
 
-OUT_DIR = 'reports'
-OUT_FILE = os.path.join(OUT_DIR, 'no_geocoords.csv')
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / 'src'
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from gb.common.config import REPORTS_DIR
+from gb.common.db import connect_sqlite
+from gb.common.io import ensure_parent_dir
+
+OUT_DIR = REPORTS_DIR
+OUT_FILE = REPORTS_DIR / 'no_geocoords.csv'
 
 def is_missing(val):
     if val is None:
@@ -14,8 +23,8 @@ def is_missing(val):
     return False
 
 def main():
-    os.makedirs(OUT_DIR, exist_ok=True)
-    conn = sqlite3.connect('brueter.sqlite')
+    ensure_parent_dir(OUT_FILE)
+    conn = connect_sqlite()
     cur = conn.cursor()
     q = ('SELECT g.web_id, g.strasse, g.plz, g.ort, g.strasse_original, '
          'o.longitude, o.latitude, o.location, gr.longitude as g_long, gr.latitude as g_lat '

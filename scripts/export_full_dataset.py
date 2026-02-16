@@ -13,6 +13,16 @@ import os
 import sys
 from datetime import datetime
 import csv
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / 'src'
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from gb.common.config import REPORTS_DIR
+from gb.common.db import connect_sqlite
+from gb.common.io import ensure_parent_dir
 
 db_path = 'brueter.sqlite'
 for arg in sys.argv[1:]:
@@ -21,10 +31,10 @@ for arg in sys.argv[1:]:
 
 db_path = os.environ.get('BRUETER_DB', db_path)
 ts = datetime.now().strftime('%Y%m%d_%H%M%S')
-out_path = f'reports/gebaeudebrueter_{ts}.csv'
-os.makedirs(os.path.dirname(out_path) or '.', exist_ok=True)
+out_path = REPORTS_DIR / f'gebaeudebrueter_{ts}.csv'
+out_path = ensure_parent_dir(out_path)
 
-conn = sqlite3.connect(db_path)
+conn = connect_sqlite(db_path)
 conn.row_factory = sqlite3.Row
 cur = conn.cursor()
 

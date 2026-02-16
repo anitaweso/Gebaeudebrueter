@@ -1,0 +1,43 @@
+name: DataExcluded check
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/update_data_excluded.py'
+      - 'src/gb/maps/**'
+      - 'src/gb/common/**'
+      - '.github/workflows/data_excluded_check.yml'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run dataExcluded dry check
+        run: |
+          if [ ! -f "brueter.sqlite" ]; then
+            echo "::notice::brueter.sqlite not present in repository checkout; skipping dataExcluded check."
+            exit 0
+          fi
+          python scripts/update_data_excluded.py --mode add --check --fail-on-delta
+
+      - name: Upload candidate report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: data-excluded-candidates
+          path: reports/data_excluded_candidates.csv
+          if-no-files-found: ignore

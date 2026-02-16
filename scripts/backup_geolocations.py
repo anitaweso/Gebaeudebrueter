@@ -1,9 +1,18 @@
 import sqlite3
 import csv
 import os
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / 'src'
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from gb.common.config import BACKUPS_DIR
 
 DB = os.environ.get('BRUETER_DB', 'brueter.sqlite')
-OUT_DIR = 'reports/backups'
+OUT_DIR = BACKUPS_DIR
 os.makedirs(OUT_DIR, exist_ok=True)
 conn = sqlite3.connect(DB)
 conn.row_factory = sqlite3.Row

@@ -1,10 +1,21 @@
 import os
 import shutil
 import sqlite3
+import sys
+from datetime import datetime
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / 'src'
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from gb.common.config import BACKUPS_DIR
 
 DB = 'brueter.sqlite'
-BACKUP = 'brueter.sqlite.bak'
-PRE_RESTORE = 'brueter.sqlite.pre_restore.bak'
+os.makedirs(BACKUPS_DIR, exist_ok=True)
+BACKUP = str(BACKUPS_DIR / 'brueter.sqlite.bak')
+PRE_RESTORE = str(BACKUPS_DIR / f"brueter.sqlite.pre_restore.{datetime.now().strftime('%Y%m%d_%H%M%S')}.bak")
 
 
 def count_rows(db_path):

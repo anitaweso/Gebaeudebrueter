@@ -195,3 +195,150 @@ Notes:
    - one reporting wrapper
 2. Keep behavior unchanged.
 3. Validate with a dry-run pipeline command and summarize diffs.
+
+---
+
+## 8) Phase 1 progress (2026-02-16)
+
+Completed in this step:
+
+- Added package scaffold:
+  - `src/gb/__init__.py`
+  - `src/gb/common/__init__.py`
+  - `src/gb/common/config.py`
+  - `src/gb/common/db.py`
+  - `src/gb/common/io.py`
+  - `src/gb/common/log.py`
+- Refactored wrappers to use shared helpers (behavior preserved):
+  - `scripts/run_full_pipeline.py`
+  - `scripts/export_geolocated.py`
+  - `scripts/check_db_state.py`
+  - `scripts/apply_geocode_results.py`
+  - `scripts/check_geocode_counts.py`
+  - `scripts/export_full_dataset.py`
+  - `scripts/export_no_geocoords.py`
+  - `scripts/db_counts.py`
+  - `scripts/count_geoloc.py`
+  - `scripts/report_coords_summary.py`
+  - `scripts/export_all_with_flags.py`
+  - `scripts/check_geo_plz.py`
+  - `scripts/export_full_db_to_csv.py`
+  - `scripts/map_counts.py`
+  - `scripts/count_sql_map_rows.py`
+  - `scripts/count_markers.py`
+  - `scripts/check_marker_presence.py`
+  - `README.md` note for shared wrapper pattern
+
+Remaining Phase 1 work:
+
+- Refactor additional wrappers to shared helpers (ongoing).
+- Standardize wrapper bootstrap/import pattern.
+- Add minimal developer note on `src/gb/common` usage in README/backlog.
+
+---
+
+## 9) Phase 2 progress (2026-02-16)
+
+Completed in this step (safe first extraction slice):
+
+- Added `src/gb/maps` package scaffold:
+  - `src/gb/maps/__init__.py`
+  - `src/gb/maps/multispecies.py`
+- Moved multi-species map shared constants/helpers from script into module:
+  - `SPECIES_COLORS`
+  - `STATUS_INFO`
+  - `STATUS_PRIORITY`
+  - `NEUTRAL_FILL`
+  - `pick_primary_status(...)`
+  - `species_list_from_row(...)`
+  - `conic_gradient_for_species(...)`
+  - `build_divicon_html(...)`
+- Rewired `scripts/generateMultiSpeciesMap.py` to import and use these from `gb.maps.multispecies`.
+- Verified diagnostics on modified files: no errors reported.
+
+Next Phase 2 slices (planned):
+
+- Extract DB query assembly + schema fallback into `src/gb/maps/query.py`.
+- Extract row-to-marker transformation into `src/gb/maps/transform.py`.
+- Keep render/injection flow in script until query/transform are stable, then extract renderer pieces.
+
+Update (same day, next slice completed):
+
+- Added `src/gb/maps/query.py` with `fetch_multispecies_rows(cursor)`.
+- Moved the multi-species SQL + schema fallback (`sqlite3.OperationalError`) out of `scripts/generateMultiSpeciesMap.py` into the query module.
+- Rewired `scripts/generateMultiSpeciesMap.py` to call `fetch_multispecies_rows(cur)`.
+- Verified diagnostics on modified files: no errors reported.
+
+Adjusted upcoming slices:
+
+- Next: extract row-to-marker transformation helpers into `src/gb/maps/transform.py`.
+- Then: extract remaining render/injection pieces after transform boundaries are stable.
+
+Update (same day, next slice completed):
+
+- Added `src/gb/maps/transform.py` with `build_marker_payload(...)` and focused helper functions for:
+  - Berlin PLZ validity check
+  - coordinate selection/parsing (Google preferred, OSM fallback)
+  - address selection (`strasse_original` fallback logic)
+  - popup/mailto HTML assembly
+- Rewired marker loop in `scripts/generateMultiSpeciesMap.py` to use `build_marker_payload(...)` and keep only marker rendering orchestration.
+- Verified diagnostics on modified files: no errors reported.
+
+Adjusted upcoming slice:
+
+- Next: extract remaining map render/injection pieces (modal/style/script injection blocks) into a dedicated render helper module while preserving output.
+
+Update (same day, next slice completed):
+
+- Added `src/gb/maps/render.py` with:
+  - `format_stand_display(last_raw)`
+  - `inject_map_ui(map_obj, controls_html, stand_display, marker_count)`
+- Moved stand-date formatting and UI injection blocks (controls placeholder replacement, modal/style/script injection, marker counter overlay) out of `scripts/generateMultiSpeciesMap.py`.
+- Rewired `scripts/generateMultiSpeciesMap.py` to call render helpers instead of embedding injection block inline.
+- Verified diagnostics on modified files: no errors reported.
+
+Adjusted upcoming Phase 2 target:
+
+- Next: stabilize module interfaces and begin splitting remaining monolith concerns (e.g. controls template asset handling) with behavior-preserving checks.
+
+Update (same day, next slice completed):
+
+- Added external controls template asset:
+  - `src/gb/maps/templates/multispecies_controls.html`
+- Added template builder module:
+  - `src/gb/maps/controls_template.py` with `build_controls_html(...)`
+- Rewired active controls HTML generation in `scripts/generateMultiSpeciesMap.py` to use `build_controls_html(...)`.
+- Verified diagnostics on modified files: no errors reported.
+
+Remaining cleanup in this area:
+
+- Remove now-legacy inline `controls_html` literal from `scripts/generateMultiSpeciesMap.py` after one additional behavior check pass.
+
+Final cleanup completed:
+
+- Replaced `scripts/generateMultiSpeciesMap.py` with a fully modularized version that no longer contains the legacy inline controls template literal.
+- Active controls HTML generation now exclusively uses `src/gb/maps/templates/multispecies_controls.html` via `src/gb/maps/controls_template.py`.
+
+---
+
+## 10) Data quality exclusion workflow (2026-02-16)
+
+Completed in this step:
+
+- Added persistent exclusion flag support in DB:
+  - `gebaeudebrueter.dataExcluded` is used to exclude low-quality map rows from rendering.
+- Implemented map-query-side exclusion handling:
+  - `src/gb/maps/query.py` now applies `(dataExcluded IS NULL OR dataExcluded=0)` when the column exists.
+- Added maintenance script for ongoing updates:
+  - `scripts/update_data_excluded.py`
+  - modes: `add` (default), `sync`, `clear`
+  - candidate export: `reports/data_excluded_candidates.csv`
+- Applied current validation result persistently:
+  - 92 rows flagged `dataExcluded=1`
+  - resulting map marker count: 2413
+- Documented operational usage:
+  - README section “Persistent map exclusions (`dataExcluded`)”.
+
+Next follow-up (optional):
+
+- Add a lightweight CI check that runs `scripts/update_data_excluded.py --mode add` in dry validation mode and reports candidate deltas.

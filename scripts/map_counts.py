@@ -1,11 +1,18 @@
-import sqlite3
 from pathlib import Path
+import sys
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / 'src'
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from gb.common.db import connect_sqlite
 
 DB = Path('brueter.sqlite')
 DOCS = Path('docs')
 
 def db_counts(db_path):
-    con = sqlite3.connect(db_path)
+    con = connect_sqlite(db_path)
     cur = con.cursor()
     cur.execute('SELECT COUNT(*) FROM gebaeudebrueter')
     total = cur.fetchone()[0]

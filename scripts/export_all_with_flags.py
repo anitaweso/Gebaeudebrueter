@@ -1,11 +1,27 @@
 import sqlite3
 import csv
 import os
+import sys
+import importlib
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / 'src'
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+common_config = importlib.import_module('gb.common.config')
+common_db = importlib.import_module('gb.common.db')
+common_io = importlib.import_module('gb.common.io')
+
+REPORTS_DIR = common_config.REPORTS_DIR
+connect_sqlite = common_db.connect_sqlite
+ensure_parent_dir = common_io.ensure_parent_dir
 
 DB = os.environ.get('BRUETER_DB', 'brueter.sqlite')
-OUT_CSV = 'reports/all_data_with_flags.csv'
-PREPARED_CSV = 'reports/missing_coords_cleaned.csv'
-NO_GEOCODE_CSV = 'reports/no_geocode_marked_prepared.csv'
+OUT_CSV = REPORTS_DIR / 'all_data_with_flags.csv'
+PREPARED_CSV = REPORTS_DIR / 'missing_coords_cleaned.csv'
+NO_GEOCODE_CSV = REPORTS_DIR / 'no_geocode_marked_prepared.csv'
 
 # load prepare-phase flags (if present)
 prepare_map = {}
@@ -37,7 +53,7 @@ if os.path.exists(NO_GEOCODE_CSV):
             reason = row.get('reason','')
             no_geo.setdefault(web_id, set()).add(reason)
 
-conn = sqlite3.connect(DB)
+conn = connect_sqlite(DB)
 conn.row_factory = sqlite3.Row
 cur = conn.cursor()
 
@@ -64,8 +80,8 @@ prep_cols = ['flags','prepare_cleaned','prepare_plz','prepare_address']
 extra_cols = ['no_geocode_reasons']
 fieldnames = list(gb_cols) + geo_cols + prep_cols + extra_cols
 
-os.makedirs(os.path.dirname(OUT_CSV), exist_ok=True)
-with open(OUT_CSV, 'w', newline='', encoding='utf-8') as fh:
+out_path = ensure_parent_dir(OUT_CSV)
+with open(out_path, 'w', newline='', encoding='utf-8') as fh:
     w = csv.DictWriter(fh, fieldnames=fieldnames)
     w.writeheader()
     for r in rows:
@@ -97,4 +113,4 @@ with open(OUT_CSV, 'w', newline='', encoding='utf-8') as fh:
         w.writerow(out)
 
 conn.close()
-print(f'Wrote {len(rows)} rows to {OUT_CSV}')
+print(f'Wrote {len(rows)} rows to {out_path}')

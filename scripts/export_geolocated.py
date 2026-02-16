@@ -1,11 +1,27 @@
 import sqlite3
 import csv
 import os
+import sys
+import importlib
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / 'src'
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+common_config = importlib.import_module('gb.common.config')
+common_db = importlib.import_module('gb.common.db')
+common_io = importlib.import_module('gb.common.io')
+
+REPORTS_DIR = common_config.REPORTS_DIR
+connect_sqlite = common_db.connect_sqlite
+ensure_parent_dir = common_io.ensure_parent_dir
 
 DB = os.environ.get('BRUETER_DB', 'brueter.sqlite')
-OUT_CSV = 'reports/geolocated_all.csv'
+OUT_CSV = REPORTS_DIR / 'geolocated_all.csv'
 
-conn = sqlite3.connect(DB)
+conn = connect_sqlite(DB)
 conn.row_factory = sqlite3.Row
 cur = conn.cursor()
 
@@ -52,14 +68,14 @@ for r in cur.fetchall():
     rows.append(row)
 
 # write CSV
-os.makedirs(os.path.dirname(OUT_CSV), exist_ok=True)
-with open(OUT_CSV, 'w', newline='', encoding='utf-8') as fh:
+out_path = ensure_parent_dir(OUT_CSV)
+with open(out_path, 'w', newline='', encoding='utf-8') as fh:
     writer = csv.DictWriter(fh, fieldnames=out_fields)
     writer.writeheader()
     for r in rows:
         out = {k: r.get(k, '') for k in out_fields}
         writer.writerow(out)
 
-print(f'Wrote {len(rows)} rows to {OUT_CSV}')
+print(f'Wrote {len(rows)} rows to {out_path}')
 
 conn.close()
