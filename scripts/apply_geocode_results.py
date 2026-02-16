@@ -77,6 +77,15 @@ for r in rows:
     address = r.get('address') or ''
     status = r.get('status') or ''
 
+    # Only apply geolocation if both PLZ and Strasse are present in the source row
+    plz = (r.get('plz') or '').strip()
+    strasse = (r.get('strasse') or '').strip()
+    if not plz or not strasse:
+        # skip applying geolocation for rows without adequate address details
+        # (we still keep them in remaining/missing output)
+        failed += 1
+        continue
+
     if provider in ('osm', 'google') and lat and lon:
         try:
             # ensure floats
