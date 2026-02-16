@@ -39,6 +39,23 @@ def main():
             cleaned, flags, original = sanitize_street(strasse)
             plz = (row.get('plz') or '').strip()
             ort = row.get('ort') or 'Berlin'
+            # Exclude records whose PLZ is clearly outside Berlin range early
+            plz_digits = ''.join(ch for ch in plz if ch.isdigit())
+            plz_num = None
+            try:
+                if plz_digits:
+                    plz_num = int(plz_digits)
+            except Exception:
+                plz_num = None
+            # Berlin postal codes are roughly in the range 10000-14199
+            if plz_num is None or not (10000 <= plz_num <= 14199):
+                try:
+                    cur.execute('UPDATE gebaeudebrueter SET no_geocode=1 WHERE web_id=?', (web_id,))
+                    conn.commit()
+                except Exception:
+                    pass
+                no_geo_rows.append((web_id, 'OUTSIDE_BERLIN_PLZ'))
+                continue
             # prepare address for geocoding variants (keep cleaned, plz, ort, flags)
             addr = ', '.join([p for p in [cleaned, plz, ort, 'Deutschland'] if p])
             # Check whether the record has any species recorded in the main table.

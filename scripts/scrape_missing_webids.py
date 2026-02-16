@@ -1,4 +1,5 @@
 from bs4 import BeautifulSoup
+import csv
 from urllib.request import urlopen
 import hashlib
 import sqlite3
@@ -121,6 +122,25 @@ def main():
                     cur.execute(query, value)
                     conn.commit()
                     print('updated')
+            # After insert/update, mark records with PLZ outside Berlin as no_geocode
+            try:
+                # values[2] is plz from fetch_detail
+                plz_raw = values[2] if len(values) > 2 else ''
+                plz_digits = ''.join(ch for ch in plz_raw if ch.isdigit())
+                plz_num = int(plz_digits) if plz_digits else None
+                if plz_num is None or not (10000 <= plz_num <= 14199):
+                    cur.execute('UPDATE gebaeudebrueter SET no_geocode=1 WHERE web_id=?', (web_id,))
+                    conn.commit()
+                    try:
+                        fn = os.path.join('reports', 'no_geocode_marked_prepared.csv')
+                        os.makedirs('reports', exist_ok=True)
+                        with open(fn, 'a', newline='', encoding='utf-8') as fh:
+                            w = csv.writer(fh)
+                            w.writerow([web_id, 'OUTSIDE_BERLIN_PLZ'])
+                    except Exception:
+                        pass
+            except Exception:
+                pass
         except Exception as e:
             print('Error processing', web_id, e)
 
