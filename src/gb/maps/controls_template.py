@@ -7,9 +7,9 @@ from gb.common.config import DOCS_DIR
 _TEMPLATE_PATH = Path(__file__).resolve().parent / 'templates' / 'multispecies_controls.html'
 
 _REPORT_MODAL_CSS = '''
-.gb-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:99999;}
+.gb-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:99999;padding:calc(10px + var(--ms-safe-top, 0px)) calc(10px + var(--ms-safe-right, 0px)) calc(10px + var(--ms-safe-bottom, 0px)) calc(10px + var(--ms-safe-left, 0px));box-sizing:border-box;}
 .gb-modal-overlay.gb-open{display:flex;}
-.gb-modal{background:#fff;border-radius:10px;max-width:420px;width:calc(100vw - 32px);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:14px 16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;}
+.gb-modal{background:#fff;border-radius:10px;max-width:420px;width:calc(100vw - 32px);max-height:calc(var(--ms-vh, 1vh) * 88);overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:14px 16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;}
 .gb-modal h3{margin:0 0 8px 0;font-size:16px;}
 .gb-modal p{margin:0 0 10px 0;font-size:13px;line-height:1.35;color:#333;}
 .gb-modal label{display:block;font-size:12px;color:#333;margin:8px 0 4px;}

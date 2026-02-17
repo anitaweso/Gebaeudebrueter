@@ -5,6 +5,24 @@
       var ALL_STATUS = Object.keys(STATUS_INFO_JS);
       // Cluster-aware filtering support (always AND across groups)
       var MS = { map:null, cluster:null, markers:[], ready:false };
+      function syncViewportCssVars(){
+        var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+        if(vh > 0){
+          document.documentElement.style.setProperty('--ms-vh', (vh * 0.01) + 'px');
+        }
+      }
+      function isCompactViewport(){
+        try{
+          if(window.matchMedia){ return window.matchMedia('(max-width: 600px)').matches; }
+        }catch(e){}
+        return !!(window.innerWidth && window.innerWidth <= 600);
+      }
+      syncViewportCssVars();
+      window.addEventListener('resize', syncViewportCssVars, { passive: true });
+      window.addEventListener('orientationchange', syncViewportCssVars, { passive: true });
+      if(window.visualViewport && typeof window.visualViewport.addEventListener === 'function'){
+        window.visualViewport.addEventListener('resize', syncViewportCssVars, { passive: true });
+      }
       function resolveMapAndCluster(cb){
         function tryResolve(){
           var mapVarName = Object.keys(window).find(function(k){ return /^map_/.test(k); });
@@ -298,7 +316,7 @@
         }
         // Filter button toggles desktop box or opens mobile sheet
         if(openBtnClicked){
-          if(window.innerWidth && window.innerWidth <= 600){
+          if(isCompactViewport()){
             if(sheet){ sheet.classList.toggle('open'); }
           } else {
             if(ctrl){
