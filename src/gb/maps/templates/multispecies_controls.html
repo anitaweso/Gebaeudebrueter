@@ -815,18 +815,19 @@
      </script>
     <script>
     (function(){
+      var SPECIES_COLORS_FALLBACK = %SPECIES_COLORS_JSON%;
+      var STATUS_INFO_FALLBACK = %STATUS_INFO_JSON%;
       function isCompactViewport(){
         try{
           if(window.matchMedia){ return window.matchMedia('(max-width: 600px)').matches; }
         }catch(e){}
         return !!(window.innerWidth && window.innerWidth <= 600);
       }
-      function bindFallback(){
-        if(window.__MS_CONTROLS_READY){ return; }
+      function bindBasicFallback(){
         var btn = document.getElementById('ms-open-sheet');
         var ctrl = document.getElementById('ms-control');
         var sheet = document.getElementById('ms-bottom-sheet');
-        if(!btn || !ctrl || !sheet || btn.dataset.fallbackBound === '1'){ return; }
+        if(!btn || !ctrl || !sheet || btn.dataset.fallbackBound === '1'){ return false; }
         btn.dataset.fallbackBound = '1';
         btn.addEventListener('click', function(ev){
           if(ev){ ev.preventDefault(); }
@@ -836,13 +837,90 @@
             ctrl.classList.toggle('collapsed');
           }
         });
+        document.addEventListener('click', function(ev){
+          if(ev.target && ev.target.classList && ev.target.classList.contains('ms-accordion-toggle')){
+            var targetId = ev.target.getAttribute('data-target');
+            var node = document.getElementById(targetId);
+            if(node){ node.classList.toggle('open'); }
+          }
+        });
+        return true;
+      }
+      function ensureFallbackFilterOptions(){
+        if(window.__MS_CONTROLS_READY){ return; }
+        var sRow = document.getElementById('ms-species-row');
+        var sAccordion = document.getElementById('ms-species-accordion-content');
+        var stRow = document.getElementById('ms-status-row');
+        var stAccordion = document.getElementById('ms-status-accordion-content');
+        if(!sRow || !sAccordion || !stRow || !stAccordion){ return; }
+        if(sRow.querySelector('.ms-filter-species') || stRow.querySelector('.ms-filter-status')){ return; }
+        function appendOption(container, cssClass, value, labelText){
+          var wrap = document.createElement('label');
+          wrap.className = 'ms-filter-option';
+          var cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.className = cssClass;
+          cb.value = value;
+          cb.checked = true;
+          var label = document.createElement('span');
+          label.className = 'ms-value';
+          label.textContent = labelText;
+          wrap.appendChild(cb);
+          wrap.appendChild(label);
+          container.appendChild(wrap);
+        }
+        Object.keys(SPECIES_COLORS_FALLBACK).forEach(function(name){
+          appendOption(sRow, 'ms-filter-species', name, name);
+          appendOption(sAccordion, 'ms-filter-species', name, name);
+        });
+        Object.keys(STATUS_INFO_FALLBACK).forEach(function(key){
+          var info = STATUS_INFO_FALLBACK[key] || { label: key };
+          appendOption(stRow, 'ms-filter-status', key, info.label || key);
+          appendOption(stAccordion, 'ms-filter-status', key, info.label || key);
+        });
+      }
+      function tryLoadControlsScript(done){
+        var candidates = [
+          'assets/js/map-controls.js',
+          'docs/assets/js/map-controls.js'
+        ];
+        var index = 0;
+        function next(){
+          if(window.__MS_CONTROLS_READY){ return done(true); }
+          if(index >= candidates.length){ return done(false); }
+          var src = candidates[index++] + '?v=' + Date.now();
+          var script = document.createElement('script');
+          var settled = false;
+          function finalize(ok){
+            if(settled){ return; }
+            settled = true;
+            script.onerror = null;
+            script.onload = null;
+            if(ok || window.__MS_CONTROLS_READY){ done(true); }
+            else { next(); }
+          }
+          script.onload = function(){ setTimeout(function(){ finalize(!!window.__MS_CONTROLS_READY); }, 120); };
+          script.onerror = function(){ finalize(false); };
+          script.src = src;
+          document.head.appendChild(script);
+          setTimeout(function(){ finalize(!!window.__MS_CONTROLS_READY); }, 1800);
+        }
+        next();
+      }
+      function initResilientFallback(){
+        if(window.__MS_CONTROLS_READY){ return; }
+        tryLoadControlsScript(function(ok){
+          if(ok || window.__MS_CONTROLS_READY){ return; }
+          bindBasicFallback();
+          ensureFallbackFilterOptions();
+        });
       }
       if(document.readyState === 'loading'){
-        document.addEventListener('DOMContentLoaded', bindFallback);
+        document.addEventListener('DOMContentLoaded', initResilientFallback);
       } else {
-        bindFallback();
+        initResilientFallback();
       }
-      setTimeout(bindFallback, 900);
+      setTimeout(initResilientFallback, 900);
     })();
     </script>
     
