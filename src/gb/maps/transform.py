@@ -3,7 +3,7 @@ import re
 from urllib.parse import quote
 
 
-_DATE_BLOCK_RE = re.compile(r'(?=(?:^|\s)(\d{4}-\d{2})(?:\b|\s))')
+_DATE_TOKEN_RE = re.compile(r'(?<![-‐‑‒–—])(?<![-‐‑‒–—]\s)(?:^|\s)((?:19|20)\d{2}(?:(?:[-/.]\d{2})(?:/\d{2})?|/(?:19|20)\d{2})?)(?=\b|\s)')
 
 
 def _format_beschreibung_html(text):
@@ -11,19 +11,17 @@ def _format_beschreibung_html(text):
     if not raw:
         return '—'
     compact = re.sub(r'\s+', ' ', raw)
-    parts = [p.strip() for p in _DATE_BLOCK_RE.split(compact) if p and p.strip()]
-    if len(parts) >= 3:
+    matches = list(_DATE_TOKEN_RE.finditer(compact))
+    if matches:
         chunks = []
-        i = 1
-        while i < len(parts):
-            date_token = parts[i].strip()
-            body = parts[i + 1].strip() if i + 1 < len(parts) else ''
-            if body.startswith(date_token):
-                body = body[len(date_token):].strip(' -:;,.')
+        for idx, match in enumerate(matches):
+            date_token = match.group(1).strip()
+            body_start = match.end(1)
+            body_end = matches[idx + 1].start(1) if idx + 1 < len(matches) else len(compact)
+            body = compact[body_start:body_end].strip(' -:;,.')
             chunks.append(
                 f'<p class="gb-desc-entry"><span class="gb-desc-date">{escape(date_token)}</span><br/>{escape(body) if body else "—"}</p>'
             )
-            i += 2
         if chunks:
             return '<div class="gb-desc-list">' + ''.join(chunks) + '</div>'
     return '<div class="gb-desc-plain">' + escape(compact) + '</div>'
