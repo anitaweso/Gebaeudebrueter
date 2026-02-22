@@ -5,7 +5,7 @@
       var ALL_SPECIES = Object.keys(SPECIES_COLORS_JS);
       var ALL_STATUS = Object.keys(STATUS_INFO_JS);
       // Cluster-aware filtering support (always AND across groups)
-      var MS = { map:null, cluster:null, markers:[], ready:false, userMarker:null, userAccuracyCircle:null, locationBound:false, locationToastTimer:null };
+      var MS = { map:null, cluster:null, markers:[], ready:false, userMarker:null, userAccuracyCircle:null, locationBound:false, locationToastTimer:null, locateControl:null };
       function syncViewportCssVars(){
         var vh = window.innerHeight || document.documentElement.clientHeight || 0;
         if(vh > 0){
@@ -121,23 +121,28 @@
           toast.style.transform = 'translate(-50%, 8px)';
         }, 3600);
       }
-      function autoLocateOnMobile(){
-        if(!MS.map || !isCompactViewport()){ return; }
-        if(!navigator.geolocation || typeof MS.map.locate !== 'function'){ return; }
-        if(!MS.locationBound){
-          MS.locationBound = true;
-          MS.map.on('locationfound', function(e){
-            updateUserLocationLayers(e.latlng, e.accuracy);
-          });
-          MS.map.on('locationerror', function(e){
-            var msg = 'Standort konnte nicht ermittelt werden.';
-            if(e && e.code === 1){ msg = 'Standortfreigabe fehlt. Bitte im Browser erlauben.'; }
-            else if(e && e.code === 2){ msg = 'Standort derzeit nicht verfügbar.'; }
-            else if(e && e.code === 3){ msg = 'Standortabfrage hat zu lange gedauert.'; }
-            showMobileLocationToast(msg);
-            try{ console.warn('Geolocation unavailable:', e && e.message ? e.message : e); }catch(err){}
-          });
+      function ensureLocationBindings(){
+        if(!MS.map || MS.locationBound){ return; }
+        MS.locationBound = true;
+        MS.map.on('locationfound', function(e){
+          updateUserLocationLayers(e.latlng, e.accuracy);
+        });
+        MS.map.on('locationerror', function(e){
+          var msg = 'Standort konnte nicht ermittelt werden.';
+          if(e && e.code === 1){ msg = 'Standortfreigabe fehlt. Bitte im Browser erlauben.'; }
+          else if(e && e.code === 2){ msg = 'Standort derzeit nicht verfügbar.'; }
+          else if(e && e.code === 3){ msg = 'Standortabfrage hat zu lange gedauert.'; }
+          showMobileLocationToast(msg);
+          try{ console.warn('Geolocation unavailable:', e && e.message ? e.message : e); }catch(err){}
+        });
+      }
+      function requestUserLocation(){
+        if(!MS.map){ return; }
+        if(!navigator.geolocation || typeof MS.map.locate !== 'function'){
+          showMobileLocationToast('Standortfunktion wird vom Browser nicht unterstützt.');
+          return;
         }
+        ensureLocationBindings();
         try{
           MS.map.locate({
             setView: true,
@@ -147,6 +152,48 @@
             maximumAge: 60000
           });
         }catch(e){}
+      }
+      function addLocateMapControl(){
+        if(!MS.map || MS.locateControl || !L || typeof L.control !== 'function'){ return; }
+        var LocateControl = L.Control.extend({
+          options: { position: 'bottomright' },
+          onAdd: function(){
+            var container = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
+            var button = L.DomUtil.create('a', '', container);
+            button.href = '#';
+            button.title = 'Meinen Standort anzeigen';
+            button.setAttribute('aria-label', 'Meinen Standort anzeigen');
+            button.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3h-1.99A7.02 7.02 0 0 0 13 5.05V3.06a1 1 0 1 0-2 0v1.99A7.02 7.02 0 0 0 5.05 11H3.06a1 1 0 1 0 0 2h1.99A7.02 7.02 0 0 0 11 18.95v1.99a1 1 0 1 0 2 0v-1.99A7.02 7.02 0 0 0 18.95 13h1.99a1 1 0 1 0 0-2zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"></path></svg>';
+            button.style.width = '34px';
+            button.style.height = '34px';
+            button.style.display = 'flex';
+            button.style.alignItems = 'center';
+            button.style.justifyContent = 'center';
+            button.style.background = '#fff';
+            button.style.color = '#1976d2';
+            button.style.textDecoration = 'none';
+            button.style.borderBottom = 'none';
+            L.DomEvent.disableClickPropagation(container);
+            L.DomEvent.on(button, 'click', function(ev){
+              L.DomEvent.stop(ev);
+              requestUserLocation();
+            });
+            return container;
+          }
+        });
+        MS.locateControl = new LocateControl();
+        MS.map.addControl(MS.locateControl);
+        try{
+          var locateEl = MS.locateControl.getContainer && MS.locateControl.getContainer();
+          var zoomEl = MS.map.zoomControl && MS.map.zoomControl.getContainer && MS.map.zoomControl.getContainer();
+          if(locateEl && zoomEl && locateEl.parentNode && locateEl.parentNode === zoomEl.parentNode){
+            locateEl.parentNode.insertBefore(locateEl, zoomEl);
+          }
+        }catch(e){}
+      }
+      function autoLocateOnMobile(){
+        if(!MS.map || !isCompactViewport()){ return; }
+        requestUserLocation();
       }
       // More info modal toggle (desktop + mobile sheet)
       (function(){
@@ -430,10 +477,6 @@
           applyFilters();
           if(sheet && ev.target.id === 'ms-apply-filters'){ sheet.classList.remove('open'); }
         }
-        if(ev.target && ev.target.id === 'ms-locate-me-sheet'){
-          autoLocateOnMobile();
-          if(sheet){ sheet.classList.remove('open'); }
-        }
         // accordion toggles in bottom sheet
         if(ev.target && ev.target.classList && ev.target.classList.contains('ms-accordion-toggle')){
           var t = ev.target.getAttribute('data-target');
@@ -474,7 +517,7 @@
         document.addEventListener('touchstart', closeIfMapTap, {passive:true});
       })();
       // initial pass
-      resolveMapAndCluster(function(map, cluster){ MS.map = map; MS.cluster = cluster; initMarkers(); autoLocateOnMobile(); });
+      resolveMapAndCluster(function(map, cluster){ MS.map = map; MS.cluster = cluster; initMarkers(); addLocateMapControl(); autoLocateOnMobile(); });
       buildFilters();
       wireFilters();
       setTimeout(function(){ var selectedSpecies = Object.keys(SPECIES_COLORS_JS); var selectedStatus = Object.keys(STATUS_INFO_JS); rebuildCluster(selectedSpecies, selectedStatus); }, 250);
