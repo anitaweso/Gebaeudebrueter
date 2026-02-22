@@ -18,9 +18,29 @@
         }catch(e){}
         return !!(window.innerWidth && window.innerWidth <= 600);
       }
+      function getControlElement(){
+        return document.getElementById('ms-control');
+      }
+      function isModalOpenById(id){
+        var modal = document.getElementById(id);
+        return !!(modal && !modal.classList.contains('ms-hidden'));
+      }
+      function hasVisibleMapPopup(){
+        return !!document.querySelector('.leaflet-popup-pane .leaflet-popup');
+      }
+      function syncMobileControlVisibility(forceShow){
+        var ctrl = getControlElement();
+        if(!ctrl){ return; }
+        if(!isCompactViewport()){ ctrl.classList.remove('ms-overlay-hidden'); return; }
+        if(forceShow === true){ ctrl.classList.remove('ms-overlay-hidden'); return; }
+        var shouldHide = isModalOpenById('ms-info-modal') || isModalOpenById('ms-submit-modal') || hasVisibleMapPopup();
+        ctrl.classList.toggle('ms-overlay-hidden', shouldHide);
+      }
       syncViewportCssVars();
       window.addEventListener('resize', syncViewportCssVars, { passive: true });
       window.addEventListener('orientationchange', syncViewportCssVars, { passive: true });
+      window.addEventListener('resize', syncMobileControlVisibility, { passive: true });
+      window.addEventListener('orientationchange', syncMobileControlVisibility, { passive: true });
       if(window.visualViewport && typeof window.visualViewport.addEventListener === 'function'){
         window.visualViewport.addEventListener('resize', syncViewportCssVars, { passive: true });
       }
@@ -206,10 +226,12 @@
           if(ev){ ev.preventDefault(); }
           if(sheet){ sheet.classList.remove('open'); }
           if(modal){ modal.classList.remove('ms-hidden'); }
+          syncMobileControlVisibility();
         }
         function closeModal(){
           if(modal){ modal.classList.add('ms-hidden'); }
           if(sheet){ sheet.classList.remove('open'); }
+          syncMobileControlVisibility();
         }
         if(togDesktop){ togDesktop.addEventListener('click', openModal); }
         if(togSheet){ togSheet.addEventListener('click', openModal); }
@@ -227,8 +249,8 @@
         var submitClose = document.getElementById('ms-submit-close');
         var submitCancel = document.getElementById('ms-submit-cancel');
         var sheet = document.getElementById('ms-bottom-sheet');
-        function openSubmit(ev){ if(ev){ ev.preventDefault(); } if(sheet){ sheet.classList.remove('open'); } if(submitModal){ submitModal.classList.remove('ms-hidden'); } }
-        function closeSubmit(){ if(submitModal){ submitModal.classList.add('ms-hidden'); } }
+        function openSubmit(ev){ if(ev){ ev.preventDefault(); } if(sheet){ sheet.classList.remove('open'); } if(submitModal){ submitModal.classList.remove('ms-hidden'); } syncMobileControlVisibility(); }
+        function closeSubmit(){ if(submitModal){ submitModal.classList.add('ms-hidden'); } syncMobileControlVisibility(); }
         if(submitBtn){ submitBtn.addEventListener('click', openSubmit); }
         var submitSheetBtn = document.getElementById('ms-submit-btn-sheet');
         if(submitSheetBtn){ submitSheetBtn.addEventListener('click', openSubmit); }
@@ -453,6 +475,7 @@
         }
         // Filter button toggles desktop box or opens mobile sheet
         if(openBtnClicked){
+          syncMobileControlVisibility(true);
           if(isCompactViewport()){
             if(sheet){ sheet.classList.toggle('open'); }
           } else {
@@ -517,7 +540,18 @@
         document.addEventListener('touchstart', closeIfMapTap, {passive:true});
       })();
       // initial pass
-      resolveMapAndCluster(function(map, cluster){ MS.map = map; MS.cluster = cluster; initMarkers(); addLocateMapControl(); autoLocateOnMobile(); });
+      resolveMapAndCluster(function(map, cluster){
+        MS.map = map;
+        MS.cluster = cluster;
+        initMarkers();
+        addLocateMapControl();
+        if(MS.map && typeof MS.map.on === 'function'){
+          MS.map.on('popupopen', function(){ syncMobileControlVisibility(); });
+          MS.map.on('popupclose', function(){ setTimeout(syncMobileControlVisibility, 0); });
+        }
+        syncMobileControlVisibility();
+        autoLocateOnMobile();
+      });
       buildFilters();
       wireFilters();
       setTimeout(function(){ var selectedSpecies = Object.keys(SPECIES_COLORS_JS); var selectedStatus = Object.keys(STATUS_INFO_JS); rebuildCluster(selectedSpecies, selectedStatus); }, 250);

@@ -96,7 +96,7 @@
     .ms-control button:focus, .ms-control .ms-open-sheet-btn:focus, .ms-control .ms-toggle:focus { outline: 2px solid var(--ms-focus); outline-offset: 2px; }
     .ms-toggle .arrow { display:none !important; transition: transform .15s ease; }
     .ms-toggle.open .arrow { transform: rotate(90deg); }
-    .ms-modal { position: fixed; top:0; left:0; right:0; bottom:0; background: rgba(0,0,0,0.45); z-index:10000; display:flex; align-items:center; justify-content:center; padding: calc(10px + var(--ms-safe-top)) calc(10px + var(--ms-safe-right)) calc(10px + var(--ms-safe-bottom)) calc(10px + var(--ms-safe-left)); box-sizing: border-box; }
+    .ms-modal { position: fixed; top:0; left:0; right:0; bottom:0; background: rgba(0,0,0,0.45); z-index:10020; display:flex; align-items:center; justify-content:center; padding: calc(10px + var(--ms-safe-top)) calc(10px + var(--ms-safe-right)) calc(10px + var(--ms-safe-bottom)) calc(10px + var(--ms-safe-left)); box-sizing: border-box; }
     .ms-modal-content { background: #fff; padding: 18px 22px; border-radius:10px; max-width:700px; width:calc(100% - 40px); max-height: calc(var(--ms-vh) * 90); overflow: auto; box-shadow: 0 8px 24px rgba(0,0,0,0.2); position:relative; }
     .ms-modal-close { position:absolute; top:8px; right:8px; border:none; background:transparent; font-size:18px; cursor:pointer; }
     .ms-modal-body { font-size:14px; line-height:1.6; }
@@ -274,6 +274,7 @@
     @media (max-width: 600px) {
       /* Pin control to top-right on mobile but show compact header and filter button */
       .ms-control { top: calc(10px + var(--ms-safe-top)); right: calc(10px + var(--ms-safe-right)); left: auto; bottom: auto; max-width: calc(100vw - 20px - var(--ms-safe-left) - var(--ms-safe-right)); border-radius: 10px; padding: 8px 10px; }
+      .ms-control.ms-overlay-hidden { opacity: 0; transform: translateY(-8px); pointer-events: none; }
       .ms-control-header { align-items: flex-start; gap: 6px; }
       .ms-top-header { flex: 1 1 auto; min-width: 0; }
       .ms-title-main { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
@@ -448,9 +449,29 @@
         }catch(e){}
         return !!(window.innerWidth && window.innerWidth <= 600);
       }
+      function getControlElement(){
+        return document.getElementById('ms-control');
+      }
+      function isModalOpenById(id){
+        var modal = document.getElementById(id);
+        return !!(modal && !modal.classList.contains('ms-hidden'));
+      }
+      function hasVisibleMapPopup(){
+        return !!document.querySelector('.leaflet-popup-pane .leaflet-popup');
+      }
+      function syncMobileControlVisibility(forceShow){
+        var ctrl = getControlElement();
+        if(!ctrl){ return; }
+        if(!isCompactViewport()){ ctrl.classList.remove('ms-overlay-hidden'); return; }
+        if(forceShow === true){ ctrl.classList.remove('ms-overlay-hidden'); return; }
+        var shouldHide = isModalOpenById('ms-info-modal') || isModalOpenById('ms-submit-modal') || hasVisibleMapPopup();
+        ctrl.classList.toggle('ms-overlay-hidden', shouldHide);
+      }
       syncViewportCssVars();
       window.addEventListener('resize', syncViewportCssVars, { passive: true });
       window.addEventListener('orientationchange', syncViewportCssVars, { passive: true });
+      window.addEventListener('resize', syncMobileControlVisibility, { passive: true });
+      window.addEventListener('orientationchange', syncMobileControlVisibility, { passive: true });
       if(window.visualViewport && typeof window.visualViewport.addEventListener === 'function'){
         window.visualViewport.addEventListener('resize', syncViewportCssVars, { passive: true });
       }
@@ -636,10 +657,12 @@
           if(ev){ ev.preventDefault(); }
           if(sheet){ sheet.classList.remove('open'); }
           if(modal){ modal.classList.remove('ms-hidden'); }
+          syncMobileControlVisibility();
         }
         function closeModal(){
           if(modal){ modal.classList.add('ms-hidden'); }
           if(sheet){ sheet.classList.remove('open'); }
+          syncMobileControlVisibility();
         }
         if(togDesktop){ togDesktop.addEventListener('click', openModal); }
         if(togSheet){ togSheet.addEventListener('click', openModal); }
@@ -657,8 +680,8 @@
         var submitClose = document.getElementById('ms-submit-close');
         var submitCancel = document.getElementById('ms-submit-cancel');
         var sheet = document.getElementById('ms-bottom-sheet');
-        function openSubmit(ev){ if(ev){ ev.preventDefault(); } if(sheet){ sheet.classList.remove('open'); } if(submitModal){ submitModal.classList.remove('ms-hidden'); } }
-        function closeSubmit(){ if(submitModal){ submitModal.classList.add('ms-hidden'); } }
+        function openSubmit(ev){ if(ev){ ev.preventDefault(); } if(sheet){ sheet.classList.remove('open'); } if(submitModal){ submitModal.classList.remove('ms-hidden'); } syncMobileControlVisibility(); }
+        function closeSubmit(){ if(submitModal){ submitModal.classList.add('ms-hidden'); } syncMobileControlVisibility(); }
         if(submitBtn){ submitBtn.addEventListener('click', openSubmit); }
         var submitSheetBtn = document.getElementById('ms-submit-btn-sheet');
         if(submitSheetBtn){ submitSheetBtn.addEventListener('click', openSubmit); }
@@ -883,6 +906,7 @@
         }
         // Filter button toggles desktop box or opens mobile sheet
         if(openBtnClicked){
+          syncMobileControlVisibility(true);
           if(isCompactViewport()){
             if(sheet){ sheet.classList.toggle('open'); }
           } else {
@@ -947,7 +971,18 @@
         document.addEventListener('touchstart', closeIfMapTap, {passive:true});
       })();
       // initial pass
-      resolveMapAndCluster(function(map, cluster){ MS.map = map; MS.cluster = cluster; initMarkers(); addLocateMapControl(); autoLocateOnMobile(); });
+      resolveMapAndCluster(function(map, cluster){
+        MS.map = map;
+        MS.cluster = cluster;
+        initMarkers();
+        addLocateMapControl();
+        if(MS.map && typeof MS.map.on === 'function'){
+          MS.map.on('popupopen', function(){ syncMobileControlVisibility(); });
+          MS.map.on('popupclose', function(){ setTimeout(syncMobileControlVisibility, 0); });
+        }
+        syncMobileControlVisibility();
+        autoLocateOnMobile();
+      });
       buildFilters();
       wireFilters();
       setTimeout(function(){ var selectedSpecies = Object.keys(SPECIES_COLORS_JS); var selectedStatus = Object.keys(STATUS_INFO_JS); rebuildCluster(selectedSpecies, selectedStatus); }, 250);
