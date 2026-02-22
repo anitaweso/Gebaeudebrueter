@@ -5,7 +5,7 @@
       var ALL_SPECIES = Object.keys(SPECIES_COLORS_JS);
       var ALL_STATUS = Object.keys(STATUS_INFO_JS);
       // Cluster-aware filtering support (always AND across groups)
-      var MS = { map:null, cluster:null, markers:[], ready:false, userMarker:null, userAccuracyCircle:null, locationBound:false, locationToastTimer:null, locateControl:null };
+      var MS = { map:null, cluster:null, markers:[], ready:false, userMarker:null, userAccuracyCircle:null, locationBound:false, locationToastTimer:null, locateControl:null, popupVisible:false };
       function syncViewportCssVars(){
         var vh = window.innerHeight || document.documentElement.clientHeight || 0;
         if(vh > 0){
@@ -26,6 +26,7 @@
         return !!(modal && !modal.classList.contains('ms-hidden'));
       }
       function hasVisibleMapPopup(){
+        if(MS && typeof MS.popupVisible === 'boolean'){ return MS.popupVisible; }
         return !!document.querySelector('.leaflet-popup-pane .leaflet-popup');
       }
       function syncMobileControlVisibility(forceShow){
@@ -477,7 +478,10 @@
         if(openBtnClicked){
           syncMobileControlVisibility(true);
           if(isCompactViewport()){
-            if(sheet){ sheet.classList.toggle('open'); }
+            if(sheet){
+              sheet.classList.toggle('open');
+              if(!sheet.classList.contains('open')){ syncMobileControlVisibility(); }
+            }
           } else {
             if(ctrl){
               ctrl.classList.toggle('collapsed');
@@ -546,8 +550,16 @@
         initMarkers();
         addLocateMapControl();
         if(MS.map && typeof MS.map.on === 'function'){
-          MS.map.on('popupopen', function(){ syncMobileControlVisibility(); });
-          MS.map.on('popupclose', function(){ setTimeout(syncMobileControlVisibility, 0); });
+          MS.map.on('popupopen', function(){ MS.popupVisible = true; syncMobileControlVisibility(); });
+          MS.map.on('popupclose', function(){ MS.popupVisible = false; setTimeout(syncMobileControlVisibility, 0); });
+          MS.map.on('click', function(){
+            setTimeout(function(){
+              if(!document.querySelector('.leaflet-popup-pane .leaflet-popup')){
+                MS.popupVisible = false;
+                syncMobileControlVisibility();
+              }
+            }, 0);
+          });
         }
         syncMobileControlVisibility();
         autoLocateOnMobile();
