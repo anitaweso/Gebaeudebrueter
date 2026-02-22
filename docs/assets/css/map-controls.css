@@ -27,6 +27,21 @@
       color: #fff !important;
       text-decoration: none !important;
     }
+    /* Responsive popups: constrain to viewport and allow wrapping on small screens */
+    .leaflet-popup-content-wrapper {
+      max-width: min(380px, calc(100vw - 40px));
+      box-sizing: border-box;
+      word-break: break-word;
+    }
+    .leaflet-popup-content {
+      max-width: calc(100vw - 56px);
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-wrap: break-word;
+    }
+    @media (min-width: 900px) {
+      .leaflet-popup-content-wrapper { max-width: 380px; }
+    }
     /* Design tokens for ms-control (easy tuning) */
     :root {
       --ms-width: 380px;
