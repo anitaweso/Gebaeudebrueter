@@ -38,6 +38,7 @@ Kurzfassung für den operativen Alltag: `README_SHORT.md`
   - [Marker fehlen](#marker-fehlen)
   - [Geocoding liefert wenig Treffer](#geocoding-liefert-wenig-treffer)
 - [9. Entwicklungshinweise](#9-entwicklungshinweise)
+  - [UI/UX-Änderungen (2026-02-22)](#uiux-änderungen-2026-02-22)
 - [10. Lizenz](#10-lizenz)
 
 ## 1. Schnellstart
@@ -153,6 +154,31 @@ python scripts/generateMultiSpeciesMap.py
 Copy-Item -Path "GebaeudebrueterMultiMarkers.html" -Destination "docs/GebaeudebrueterMultiMarkers.html" -Force
 ```
 
+### Warum gibt es HTML in Root und `docs/`?
+
+Kurz: Das ist derzeit beabsichtigt.
+
+- **Root (`GebaeudebrueterMultiMarkers.html`)** ist das lokale Build-Artefakt, das vom Generator direkt geschrieben wird.
+- **`docs/GebaeudebrueterMultiMarkers.html`** ist das veröffentlichte Artefakt für GitHub Pages.
+
+Typischer Ablauf:
+
+1. Generator schreibt nach Root.
+2. Datei wird nach `docs/` kopiert.
+3. Veröffentlicht wird aus `docs/`.
+
+Damit funktionieren lokale Tests und Publishing getrennt, ohne den Generator hart an den Publish-Pfad zu koppeln.
+
+### Reduktion ohne Risiko (empfohlen)
+
+Wenn ihr den Pflegeaufwand reduzieren wollt, ist diese Variante am sichersten:
+
+- `docs/` bleibt die **Single Source of Truth** für veröffentlichte Dateien.
+- Die Root-HTML bleibt reines **Build-Artefakt** (lokal erzeugt, nicht zwingend versioniert).
+- Pipeline und Skripte können weitgehend unverändert bleiben, da der Copy-Schritt bereits existiert.
+
+Weniger risikolos ist es, den Generator direkt auf `docs/...` umzustellen, weil dann mehrere Skripte/Checks angepasst werden müssen.
+
 ### Lokaler Test
 
 ```powershell
@@ -229,6 +255,26 @@ Hinweis E-Mail-Links:
 - Optional Google-Key (`api.key`) validieren.
 
 ## 9. Entwicklungshinweise
+
+### UI/UX-Änderungen (2026-02-22)
+
+Folgende Anpassungen wurden für die aktive MultiMarkers-Karte umgesetzt:
+
+- Mobile Header/Control wird bei offenem Marker-Popup oder Modal ausgeblendet und danach wieder eingeblendet.
+- Fallback für Mobile: Karten-Tap synchronisiert den Popup-Status, falls `popupclose` auf einzelnen Browsern nicht zuverlässig feuert.
+- Standort-Funktion auf Mobile als Karten-Icon (über Zoom-Buttons) statt Textbutton im Filter-Sheet.
+- Standort-Initialisierung auf Mobile beim Start der Karte plus erneute Standortabfrage per Icon.
+- Nutzer-Feedback bei Geolocation-Fehlern per mobilem Toast (z. B. Berechtigung abgelehnt/Timeout).
+- Marker-Popup-Breite responsiv an Display angepasst (besseres Wrapping auf kleinen Screens).
+- Header-Overflow bei Filter-Button/Titel reduziert (keine horizontale Überlappung im kompakten Layout).
+- `Nistplatz melden`-Buttons robuster gebunden (delegierter Click-Fallback + `type="button"`), damit das Submit-Modal zuverlässig öffnet.
+
+Technisch relevante Dateien:
+
+- `docs/assets/js/map-controls.js`
+- `docs/assets/css/map-controls.css`
+- `src/gb/maps/templates/multispecies_controls.html`
+- `docs/GebaeudebrueterMultiMarkers.html`
 
 - Neue Business-Logik nach Möglichkeit in `src/gb/...` implementieren.
 - Skripte in `scripts/` als thin wrapper halten.
