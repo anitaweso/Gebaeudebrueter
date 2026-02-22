@@ -339,7 +339,7 @@
           </div>
           <div class="ms-col-center-gap6">
             <div class="ms-row-center">
-              <button id="ms-submit-btn" class="ms-submit-btn" title="Nistplatz melden">Nistplatz melden</button>
+              <button id="ms-submit-btn" type="button" class="ms-submit-btn" title="Nistplatz melden">Nistplatz melden</button>
             </div>
           </div>
           <div class="ms-col-end-gap6">
@@ -375,7 +375,7 @@
           <button id="ms-apply-filters">Filter anwenden</button>
         </div>
         <div class="ms-row-center-gap8">
-          <button id="ms-submit-btn-sheet" class="ms-submit-btn ms-submit-btn-neutral" title="Nistplatz melden">Nistplatz melden</button>
+          <button id="ms-submit-btn-sheet" type="button" class="ms-submit-btn ms-submit-btn-neutral" title="Nistplatz melden">Nistplatz melden</button>
         </div>
         <div class="ms-row-center-gap8">
           <a id="gb-feedback-mobile" href="mailto:%EMAIL_RECIPIENT%?subject=Feedback%20zur%20Karte%20Geb%C3%A4udebr%C3%BCter%20in%20Berlin" title="Sendet Feedback per E-Mail" aria-label="Sendet Feedback per E-Mail" class="ms-feedback-link"><span class="ms-feedback-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path></svg></span><span class="ms-feedback-label">Feedback</span></a>
@@ -686,6 +686,11 @@
         if(submitBtn){ submitBtn.addEventListener('click', openSubmit); }
         var submitSheetBtn = document.getElementById('ms-submit-btn-sheet');
         if(submitSheetBtn){ submitSheetBtn.addEventListener('click', openSubmit); }
+        document.addEventListener('click', function(ev){
+          var trigger = ev && ev.target && ev.target.closest ? ev.target.closest('#ms-submit-btn, #ms-submit-btn-sheet') : null;
+          if(!trigger){ return; }
+          openSubmit(ev);
+        }, true);
         function isActuallyVisible(el){
           if(!el) return false;
           // getClientRects is empty when display:none or not in layout
